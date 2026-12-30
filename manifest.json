@@ -1,0 +1,23 @@
+{
+  "name": "Hub de Planners y Marcas — Grupo RG",
+  "short_name": "Hub Grupo RG",
+  "description": "Planificación de contenido, metas por marca y aprobaciones con roles para el equipo de Grupo RG.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
