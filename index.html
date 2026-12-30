@@ -15,8 +15,10 @@
   <meta name="description" content="Hub colaborativo online de Grupo RG con acceso por usuario, roles (Community Manager, Coordinadora, Gerente), doble sello de aprobación y sincronización en tiempo real con Supabase." />
   <!-- Supabase JS v2 (para autenticación, base de datos con RLS y tiempo real) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <!-- SheetJS opcional para importar/exportar Excel (.xlsx) real -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <!-- Librerías locales integradas (Excel .xlsx, PowerPoint .pptx y base oficial de Métricas IG) -->
+  <script src="./libs/xlsx.full.min.js" defer></script>
+  <script src="./libs/pptxgen.bundle.js" defer></script>
+  <script src="./ig_metrics_seed.js" defer></script>
   <style>
     /* =========================================================================
        DESIGN SYSTEM — GRUPO RG HUB ONLINE (CSS 100% INTEGRADO)
@@ -1610,8 +1612,8 @@
       .toast { bottom: 82px; }
       .mobile-bottom-nav {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 4px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 3px;
         position: fixed;
         left: 0; right: 0; bottom: 0;
         z-index: 42;
@@ -1619,25 +1621,25 @@
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border-top: 1px solid var(--border);
-        padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+        padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
         box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
       }
       .mob-nav-btn {
         border: none;
         background: transparent;
         border-radius: 11px;
-        padding: 6px 4px;
+        padding: 6px 2px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 3px;
-        font-size: 10.5px;
+        font-size: 10px;
         font-weight: 600;
         color: var(--ink-muted);
         position: relative;
       }
-      .mob-nav-btn svg { width: 20px; height: 20px; }
+      .mob-nav-btn svg { width: 19px; height: 19px; }
       .mob-nav-btn.active {
         color: var(--ink);
         background: var(--surface-muted);
@@ -1666,14 +1668,605 @@
       }
     }
 
+    /* ==================== MÉTRICAS INSTAGRAM INTEGRADO ==================== */
+    .igm-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .igm-toolbar-card {
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .igm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .igm-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .igm-mode-switch {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+    .igm-mode-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .igm-mode-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: var(--shadow-xs);
+    }
+    .igm-preset-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .igm-preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .igm-preset-btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+    .igm-preset-btn.active {
+      background: #13294B;
+      color: #fff;
+      border-color: #13294B;
+      font-weight: 700;
+    }
+    .igm-select {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .igm-status-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--emerald-ink);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .igm-brand-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+    }
+    .igm-brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: all 0.12s ease;
+    }
+    .igm-brand-chip.is-on {
+      background: var(--surface);
+      border-color: var(--ink-secondary);
+      color: var(--ink);
+      box-shadow: var(--shadow-xs);
+    }
+    .igm-drawer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .igm-drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .igm-notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .igm-note-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+    .igm-note-name {
+      min-width: 115px;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Portfolio Summary Strip */
+    .igm-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 900px) {
+      .igm-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .igm-sum-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .igm-sum-label { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .igm-sum-val { font-size: 26px; font-weight: 800; color: #13294B; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .igm-sum-sub { font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .igm-pct-pos { color: #17703F; font-weight: 700; }
+    .igm-pct-neg { color: #B3261E; font-weight: 700; }
+    .igm-pct-neu { color: #55606B; font-weight: 700; }
+
+    /* Responsive Account Cards (Modo Tarjetas) */
+    .igm-cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .igm-account-card {
+      background: #FBFBF9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      position: relative;
+      padding: 18px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .igm-acc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #E3E1DC;
+    }
+    .igm-acc-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .igm-acc-logo-box {
+      height: 44px;
+      min-width: 96px;
+      max-width: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .igm-acc-logo-box img {
+      max-height: 42px;
+      max-width: 146px;
+      object-fit: contain;
+      display: block;
+    }
+    .igm-acc-badge {
+      background: #006C72;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .igm-acc-period {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .igm-acc-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .igm-acc-kpis { grid-template-columns: 1fr; }
+    }
+    .igm-acc-kpi {
+      border: 1.8px solid var(--igm-color, #13294B);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      background: rgba(255,255,255,0.65);
+    }
+    .igm-acc-kpi-lbl { font-size: 12px; color: #55606B; margin-bottom: 3px; }
+    .igm-acc-kpi-val { font-size: 26px; font-weight: 800; color: #13294B; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .igm-acc-kpi-val.pos { color: #17703F; }
+    .igm-acc-kpi-val.neg { color: #B3261E; }
+    .igm-acc-body {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (min-width: 960px) {
+      .igm-acc-body { grid-template-columns: 7fr 6fr; }
+    }
+    .igm-chart-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .igm-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .igm-sec-title { font-size: 15px; font-weight: 800; color: #13294B; margin: 0; }
+    .igm-legend { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #55606B; }
+    .igm-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .igm-legend-line { width: 18px; height: 3.5px; border-radius: 2px; display: inline-block; }
+    .igm-legend-line.dashed { background: repeating-linear-gradient(to right, #9AA3AD 0 6px, transparent 6px 10px); }
+    .igm-svg-responsive svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .igm-val-rows {
+      display: flex;
+      flex-direction: column;
+    }
+    .igm-val-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #E3E1DC;
+    }
+    .igm-val-info { min-width: 0; flex: 1; }
+    .igm-val-name { font-size: 14px; font-weight: 800; margin-bottom: 2px; }
+    .igm-val-num { font-size: 23px; font-weight: 800; color: #13294B; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .igm-val-comp { font-size: 12px; color: #55606B; margin-top: 2px; }
+    .igm-val-bars { flex-shrink: 0; max-width: 52%; overflow-x: auto; }
+    .igm-val-bars svg { max-width: 100%; height: auto; display: block; }
+    .igm-acc-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #55606B;
+    }
+    .igm-acc-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 42%;
+      height: 6px;
+    }
+
+    /* 16:9 Executive Slides Mode (Modo Láminas / Presentación) */
+    .igm-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      padding: 8px 0 36px;
+    }
+    .igm-slide-shell {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: top left;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.22);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #FBFBF9;
+      flex-shrink: 0;
+    }
+    .igm-slide-num {
+      position: absolute;
+      bottom: 8px;
+      left: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      background: rgba(19,41,75,0.6);
+      padding: 2px 8px;
+      border-radius: 4px;
+      z-index: 10;
+    }
+    .igm-slide-cover { width: 1280px; height: 720px; position: relative; background-size: cover; background-position: center; overflow: hidden; }
+    .igm-cover-bar-1 { position: absolute; left: 35px; top: 0; width: 30px; height: 720px; background: #13294B; }
+    .igm-cover-bar-2 { position: absolute; left: 75px; top: 0; width: 10px; height: 720px; background: #13294B; }
+    .igm-cover-center { position: absolute; left: 96px; right: 36px; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .igm-cover-logo { width: 506px; height: auto; margin-bottom: 26px; }
+    .igm-cover-title { font-weight: 800; font-size: 50px; color: #13294B; letter-spacing: 0.5px; text-align: center; line-height: 1.06; margin: 0 0 24px; text-transform: uppercase; }
+    .igm-cover-pills { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 26px; }
+    .igm-cover-pill { font-weight: 800; font-size: 19px; letter-spacing: 0.7px; color: #fff; padding: 8px 20px 6px; border-radius: 6px; text-transform: uppercase; line-height: 1.1; }
+    .igm-cover-pill.pink { background: #C13584; }
+    .igm-cover-pill.navy { background: #13294B; }
+    .igm-cover-sub { font-size: 17.5px; color: #55606B; text-align: center; }
+
+    .igm-slide-brand { width: 1280px; height: 720px; position: relative; background: #FBFBF9; overflow: hidden; }
+    .igm-sl-logo-wrap { position: absolute; left: 48px; top: 24px; width: 166px; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .igm-sl-logo-wrap.has-badge { justify-content: flex-start; padding-top: 2px; }
+    .igm-sl-logo-img { max-width: 162px; max-height: 62px; object-fit: contain; display: block; }
+    .igm-sl-logo-wrap.has-badge .igm-sl-logo-img { max-height: 41px; }
+    .igm-sl-sub-badge { margin-top: 3px; background: #006C72; color: #fff; font-weight: 800; font-size: 14px; letter-spacing: 0.9px; padding: 2px 14px 1px; border-radius: 3px; line-height: 1.15; }
+    .igm-sl-wordmark { font-weight: 800; font-size: 23px; line-height: 1.05; text-align: center; }
+    .igm-sl-title { position: absolute; left: 240px; right: 240px; top: 34px; text-align: center; font-weight: 800; font-size: 37px; line-height: 1.1; letter-spacing: -0.2px; }
+    .igm-sl-mkt-logo { position: absolute; right: 48px; top: 40px; width: 160px; height: auto; }
+    .igm-sl-kpi-row { position: absolute; left: 89px; right: 89px; top: 108px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    .igm-sl-kpi-card { height: 97px; border-radius: 9px; border: 2px solid var(--igm-color, #13294B); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 12px; }
+    .igm-sl-kpi-lbl { font-size: 16px; color: #55606B; line-height: 1.25; margin-bottom: 3px; text-align: center; }
+    .igm-sl-kpi-val { font-weight: 800; font-size: 41px; color: #13294B; line-height: 1.0; }
+    .igm-sl-kpi-val.pos { color: #17703F; }
+    .igm-sl-kpi-val.neg { color: #B3261E; }
+    .igm-sl-kpi-val.neu { color: #55606B; }
+    .igm-sl-left { position: absolute; left: 48px; top: 226px; width: 604px; height: 416px; }
+    .igm-sl-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .igm-sl-sec-title { font-weight: 800; font-size: 23px; color: #13294B; line-height: 1.15; }
+    .igm-sl-svg-wrap { width: 604px; height: 368px; position: relative; }
+    .igm-sl-right { position: absolute; left: 690px; top: 226px; width: 542px; height: 446px; }
+    .igm-sl-metrics { margin-top: 4px; }
+    .igm-sl-mrow { height: 119px; border-bottom: 1.5px solid #E3E1DC; display: flex; align-items: center; justify-content: space-between; padding: 6px 0 8px; }
+    .igm-sl-minfo { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: 10px; }
+    .igm-sl-mname { font-weight: 800; font-size: 21.5px; line-height: 1.1; margin-bottom: 2px; }
+    .igm-sl-mval { font-weight: 800; font-size: 35px; color: #13294B; line-height: 1.05; margin-bottom: 3px; }
+    .igm-sl-mcomp { font-size: 14.5px; color: #55606B; line-height: 1.25; white-space: nowrap; }
+    .igm-sl-mcomp .pct-pos { color: #17703F; font-weight: 700; }
+    .igm-sl-mcomp .pct-neg { color: #B3261E; font-weight: 700; }
+    .igm-sl-mcomp .pct-neu { color: #55606B; font-weight: 700; }
+    .igm-sl-mbars { flex-shrink: 0; display: flex; align-items: flex-end; justify-content: flex-end; height: 96px; }
+    .igm-sl-int-note { margin-top: 10px; font-size: 14.5px; color: #55606B; }
+    .igm-sl-foot-bar { position: absolute; left: 0; bottom: 0; width: 507px; height: 10px; }
+    .igm-sl-foot-note { position: absolute; right: 48px; bottom: 14px; left: 520px; text-align: right; font-size: 14px; color: #55606B; }
+
+    /* Adaptive zero-overlap 16:9 layout when Hallazgos clave box is active */
+    .igm-slide-brand.has-insights .igm-sl-logo-wrap { top: 18px; height: 64px; }
+    .igm-slide-brand.has-insights .igm-sl-logo-img { max-height: 58px; }
+    .igm-slide-brand.has-insights .igm-sl-logo-wrap.has-badge .igm-sl-logo-img { max-height: 38px; }
+    .igm-slide-brand.has-insights .igm-sl-title { top: 28px; font-size: 35px; }
+    .igm-slide-brand.has-insights .igm-sl-mkt-logo { top: 34px; width: 156px; }
+    .igm-slide-brand.has-insights .igm-sl-kpi-row { top: 92px; }
+    .igm-slide-brand.has-insights .igm-sl-kpi-card { height: 84px; padding: 6px 10px; }
+    .igm-slide-brand.has-insights .igm-sl-kpi-lbl { font-size: 15px; margin-bottom: 2px; }
+    .igm-slide-brand.has-insights .igm-sl-kpi-val { font-size: 37px; }
+    .igm-slide-brand.has-insights .igm-sl-left,
+    .igm-slide-brand.has-insights .igm-sl-right { top: 190px; height: 356px; }
+    .igm-slide-brand.has-insights .igm-sl-sec-head { margin-bottom: 4px; }
+    .igm-slide-brand.has-insights .igm-sl-sec-title { font-size: 21px; }
+    .igm-slide-brand.has-insights .igm-sl-svg-wrap { height: 320px; }
+    .igm-slide-brand.has-insights .igm-sl-metrics { margin-top: 2px; }
+    .igm-slide-brand.has-insights .igm-sl-mrow { height: 98px; padding: 4px 0 6px; }
+    .igm-slide-brand.has-insights .igm-sl-mname { font-size: 19.5px; margin-bottom: 1px; }
+    .igm-slide-brand.has-insights .igm-sl-mval { font-size: 31px; margin-bottom: 2px; }
+    .igm-slide-brand.has-insights .igm-sl-mcomp { font-size: 13.5px; }
+    .igm-slide-brand.has-insights .igm-sl-mbars { height: 80px; }
+    .igm-slide-brand.has-insights .igm-sl-int-note { margin-top: 6px; font-size: 13px; }
+    .igm-slide-brand.has-insights .igm-sl-foot-note { bottom: 13px; font-size: 13px; }
+
+    .igm-insights-box {
+      position: absolute;
+      left: 48px;
+      top: 556px;
+      width: 1184px;
+      height: 120px;
+      background: #F4F6F9;
+      border: 1px solid #DCE2EA;
+      border-left: 6px solid var(--igm-color, #13294B);
+      border-radius: 8px;
+      padding: 9px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .igm-insights-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+    .igm-insights-title {
+      font-weight: 800;
+      font-size: 14.5px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .igm-insights-hint { font-size: 11px; color: #7B8794; font-weight: 500; }
+    .igm-insights-input {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.38;
+      color: #13294B;
+      padding: 0;
+      overflow-y: auto;
+    }
+    .igm-insights-input::placeholder { color: #8A96A3; font-style: italic; }
+    .igm-insights-input:focus {
+      background: rgba(255,255,255,0.82);
+      border-radius: 4px;
+      padding: 2px 5px;
+      margin: -2px -5px;
+    }
+    .igm-insights-static {
+      display: none;
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.38;
+      color: #13294B;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: hidden;
+    }
+    .igm-insights-static.is-always-visible { display: block; }
+
+    .igm-card-insights {
+      background: #F4F6F9;
+      border: 1px solid #DCE2EA;
+      border-left: 5px solid var(--igm-color, #13294B);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .igm-card-insights-ta {
+      width: 100%;
+      border: 1px solid transparent;
+      outline: none;
+      resize: vertical;
+      min-height: 44px;
+      background: transparent;
+      font: inherit;
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: #13294B;
+      padding: 3px 5px;
+      margin: -3px -5px;
+      border-radius: 6px;
+    }
+    .igm-card-insights-ta::placeholder { color: #8A96A3; font-style: italic; }
+    .igm-card-insights-ta:focus {
+      background: #FFFFFF;
+      border-color: #CBD5E1;
+    }
+    .igm-insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .igm-insight-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--surface);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Fullscreen Presentation Mode */
+    body.igm-pres-active { background: #0D1E38 !important; }
+    body.igm-pres-active .app-header,
+    body.igm-pres-active .app-footer,
+    body.igm-pres-active .mobile-bottom-nav,
+    body.igm-pres-active .notice-banner,
+    body.igm-pres-active .igm-toolbar-card,
+    body.igm-pres-active .igm-summary-grid { display: none !important; }
+    body.igm-pres-active .igm-insights-input,
+    body.igm-pres-active .igm-insights-hint { display: none !important; }
+    body.igm-pres-active .igm-insights-static { display: block !important; }
+    body.igm-pres-active .container { max-width: none !important; padding: 0 12px !important; }
+    body.igm-pres-active .igm-stage { padding: 18px 0 80px; justify-content: center; min-height: 100vh; }
+    body.igm-pres-active .igm-slide-wrap { display: none; }
+    body.igm-pres-active .igm-slide-wrap.active-slide { display: block; }
+    .igm-pres-nav {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 220;
+      background: rgba(14, 31, 58, 0.95);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-xl);
+    }
+    .igm-tooltip {
+      position: fixed;
+      z-index: 500;
+      background: rgba(19, 41, 75, 0.96);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.32);
+      line-height: 1.35;
+    }
+
     @media print {
       * { print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
       body { background: #fff !important; }
-      .app-header, .filters-card, .notice-banner, .app-footer, .toast, .no-print, .mobile-bottom-nav { display: none !important; }
+      .app-header, .filters-card, .notice-banner, .app-footer, .toast, .no-print, .mobile-bottom-nav, .igm-toolbar-card, .igm-pres-nav, .igm-tooltip { display: none !important; }
       .card { box-shadow: none !important; border-color: #cbd5e1 !important; }
       .app-main { padding: 0 !important; }
       .cal-grid-wrap { min-width: 0 !important; }
       .cal-cell { min-height: 92px !important; }
+
+      body.printing-ig-slides .igm-summary-grid,
+      body.printing-ig-slides .igm-slide-num,
+      body.printing-ig-slides .igm-insights-input,
+      body.printing-ig-slides .igm-insights-hint { display: none !important; }
+      body.printing-ig-slides .igm-insights-static { display: block !important; }
+      body.printing-ig-slides .container { max-width: none !important; padding: 0 !important; }
+      body.printing-ig-slides .igm-stage { padding: 0 !important; gap: 0 !important; display: block !important; }
+      body.printing-ig-slides .igm-slide-wrap { display: block !important; width: 1280px !important; height: 720px !important; page-break-after: always; break-after: page; }
+      body.printing-ig-slides .igm-slide-wrap:last-child { page-break-after: auto; break-after: auto; }
+      body.printing-ig-slides .igm-slide-shell { transform: none !important; width: 1280px !important; height: 720px !important; box-shadow: none !important; border-radius: 0 !important; }
 
       /* Modo impresión exclusiva de Modelo de Guión / Caption */
       body.printing-sheet #appShell,
@@ -1972,8 +2565,8 @@
                 Tabla
               </button>
               <button class="tab-btn" data-view="metrics" id="tabBtnMetrics">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                Métricas
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                Métricas IG
               </button>
             </nav>
 
@@ -2109,6 +2702,10 @@
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         <span>Revisión</span>
         <span id="mobileReviewBadge" class="mob-nav-badge hidden">0</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-view="metrics">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+        <span>Métricas IG</span>
       </button>
       <button type="button" class="mob-nav-btn is-primary" id="btnMobNewPiece">
         <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -2557,6 +3154,16 @@
     </div>
   </div>
 
+  <!-- ==================== ELEMENTOS FLOTANTES MÉTRICAS IG ==================== -->
+  <input id="igmExcelInput" type="file" accept=".xlsx,.xls" class="hidden" />
+  <div id="igmTooltip" class="igm-tooltip hidden" role="tooltip"></div>
+  <div id="igmPresNav" class="igm-pres-nav hidden" aria-label="Controles de presentación">
+    <button type="button" class="btn btn-xs" id="btnIgmPrevSlide">◀ Anterior</button>
+    <span id="igmPresCounter" style="font-size:12px;font-weight:700;min-width:68px;text-align:center">1 / 16</span>
+    <button type="button" class="btn btn-xs" id="btnIgmNextSlide">Siguiente ▶</button>
+    <button type="button" class="btn btn-xs btn-danger" id="btnIgmExitPres">✕ Salir</button>
+  </div>
+
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite">
     <span id="toastMessage"></span>
@@ -2584,6 +3191,8 @@
     const DEMO_PROFILES_KEY = 'gruporg_online_demo_profiles_v1';
     const DEMO_SESSION_KEY = 'gruporg_online_demo_session_v1';
     const NOTIF_READ_PREFIX = 'gruporg_notif_read_v1_';
+    const IG_DEMO_STORAGE_KEY = 'gruporg_ig_metrics_demo_v1';
+    const IG_SUPABASE_ROW_ID = 'ig_metrics_v1';
 
     const ROLE_META = {
       gerente:      { label: 'Gerente',      short: 'Gerente', icon: '★', cls: 'role-gerente' },
@@ -2974,6 +3583,32 @@
     let currentPrintSheetPiece = null;
     let currentPrintSheetMode = 'script'; // 'script' | 'caption'
     let notifScope = 'mine'; // 'mine' | 'all'
+    const igState = {
+      brands: [],
+      rows: [],
+      selectedBrands: new Set(),
+      scopeMode: 'all', // 'all' | 'mine' | 'custom'
+      singleBrand: '',
+      displayMode: 'cards', // 'cards' | 'slides'
+      year: 2026,
+      compYear: 2025,
+      startMonth: 1,
+      endMonth: 11,
+      preset: 'YTD',
+      refMode: 'prev', // 'prev' | 'meta' | 'none'
+      insightsMode: 'always', // 'always' | 'auto' | 'none'
+      coverTitle: 'MÉTRICAS INSTAGRAM POR MARCA',
+      coverBadge: 'INSTAGRAM',
+      coverSub: 'Grupo RG · Reporte Ejecutivo',
+      footerMode: 'auto', // 'auto' | 'custom' | 'none'
+      footerGlobal: '',
+      drawerOpen: false,
+      presMode: false,
+      currentSlide: 0,
+      fileName: '',
+      savedAt: '',
+      isCustomLoaded: false,
+    };
 
     // =========================================================================
     // 3. PERMISOS CENTRALIZADOS (ESPEJO EXACTO DEL SERVIDOR SUPABASE RLS)
@@ -3309,9 +3944,10 @@
     }
 
     async function fetchAllFromSupabase() {
+      initIgMetricsState();
       const [profRes, cfgRes, piecesRes] = await Promise.all([
         sbClient.from('profiles').select('*').order('created_at', { ascending: true }),
-        sbClient.from('app_settings').select('*').eq('id', 'default').maybeSingle(),
+        sbClient.from('app_settings').select('*').in('id', ['default', IG_SUPABASE_ROW_ID]),
         sbClient.from('pieces').select('*').order('fecha', { ascending: true }),
       ]);
 
@@ -3320,12 +3956,19 @@
         const me = teamProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       }
-      if (!cfgRes.error && cfgRes.data && cfgRes.data.brands && cfgRes.data.channels) {
-        appConfig = {
-          brands: cfgRes.data.brands,
-          channels: cfgRes.data.channels,
-          owners: Array.isArray(cfgRes.data.owners) ? cfgRes.data.owners : DEFAULT_CONFIG.owners,
-        };
+      if (!cfgRes.error && Array.isArray(cfgRes.data)) {
+        const defRow = cfgRes.data.find(r => r.id === 'default');
+        if (defRow && defRow.brands && defRow.channels) {
+          appConfig = {
+            brands: defRow.brands,
+            channels: defRow.channels,
+            owners: Array.isArray(defRow.owners) ? defRow.owners : DEFAULT_CONFIG.owners,
+          };
+        }
+        const igRow = cfgRes.data.find(r => r.id === IG_SUPABASE_ROW_ID);
+        if (igRow && igRow.brands && Array.isArray(igRow.brands.rows)) {
+          applyIncomingIgDataset(igRow.brands, false);
+        }
       }
       if (!piecesRes.error && Array.isArray(piecesRes.data)) {
         pieces = piecesRes.data.map(dbRowToPiece);
@@ -3359,7 +4002,16 @@
           applyFilters();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
-          if (payload.new && payload.new.brands && payload.new.channels) {
+          if (payload.eventType === 'DELETE' && payload.old && payload.old.id === IG_SUPABASE_ROW_ID) {
+            initIgMetricsState();
+            if (currentView === 'metrics' || currentView === 'home') renderCurrentView();
+            return;
+          }
+          if (payload.new && payload.new.id === IG_SUPABASE_ROW_ID && payload.new.brands) {
+            applyIncomingIgDataset(payload.new.brands, payload.new.updated_by !== currentUser.id);
+            return;
+          }
+          if (payload.new && (!payload.new.id || payload.new.id === 'default') && payload.new.brands && payload.new.channels) {
             appConfig = {
               brands: payload.new.brands,
               channels: payload.new.channels,
@@ -3391,6 +4043,7 @@
     }
 
     function enterMainWorkspace() {
+      if (!igState.brands.length) initIgMetricsState();
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('filterMonth').value = selectedMonth;
@@ -4356,6 +5009,16 @@
       document.getElementById('confirmExecuteBtn').addEventListener('click', executeConfirmedAction);
       document.getElementById('toastUndoBtn').addEventListener('click', performUndo);
 
+      // IG Metrics global controls
+      document.getElementById('igmExcelInput').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleIgExcelFile(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('btnIgmPrevSlide').addEventListener('click', () => stepIgSlide(-1));
+      document.getElementById('btnIgmNextSlide').addEventListener('click', () => stepIgSlide(1));
+      document.getElementById('btnIgmExitPres').addEventListener('click', () => toggleIgPresMode(true));
+      window.addEventListener('resize', scaleIgSlides);
+
       window.addEventListener('online', updateConnectionPill);
       window.addEventListener('offline', updateConnectionPill);
 
@@ -4364,6 +5027,11 @@
         if (!currentUser) return;
         const activeTag = (document.activeElement && document.activeElement.tagName) || '';
         const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+        if (igState.presMode && !isTyping) {
+          if (e.key === 'Escape') { e.preventDefault(); toggleIgPresMode(true); return; }
+          if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); stepIgSlide(1); return; }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); stepIgSlide(-1); return; }
+        }
         if (e.key === 'Escape') {
           const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
           if (openModals.length) closeModal(openModals[openModals.length - 1].id);
@@ -4371,6 +5039,7 @@
           document.getElementById('userMenuDropdown').classList.add('hidden');
           document.getElementById('notifDropdown').classList.add('hidden');
           document.getElementById('btnNotifBell').setAttribute('aria-expanded', 'false');
+          hideIgTooltip();
           return;
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping) {
@@ -4383,8 +5052,11 @@
           e.preventDefault();
           openPieceModal();
         } else if (e.key === '/') {
-          e.preventDefault();
-          document.getElementById('searchInput').focus();
+          const si = document.getElementById('searchInput');
+          if (si && currentView !== 'home' && currentView !== 'metrics') {
+            e.preventDefault();
+            si.focus();
+          }
         }
       });
     }
@@ -4393,6 +5065,12 @@
       const container = document.getElementById('viewContainer');
 
       container.addEventListener('click', (e) => {
+        const tipEl = e.target.closest('[data-ig-tip-title]');
+        if (tipEl) {
+          showIgTooltip(e, tipEl);
+          return;
+        }
+
         const actionEl = e.target.closest('[data-action]');
         if (!actionEl) return;
         const action = actionEl.dataset.action;
@@ -4444,8 +5122,19 @@
           goToFilteredView('calendar', { week: true, subView: 'agenda', mine: actionEl.dataset.mine === '1' });
         } else if (action === 'home-go-mine') {
           goToFilteredView('table', { mine: true, allMonths: true });
-        } else if (action === 'home-go-approved') {
-          goToFilteredView('metrics', { allMonths: true });
+        } else if (action === 'home-go-approved' || action === 'home-go-ig') {
+          if (!igState.brands.length) initIgMetricsState();
+          const mine = isCM() ? getMyAssignedIgBrandNames() : [];
+          if (mine.length) {
+            igState.scopeMode = 'mine';
+            igState.singleBrand = '';
+            igState.selectedBrands = new Set(mine);
+          } else {
+            igState.scopeMode = 'all';
+            igState.singleBrand = '';
+            igState.selectedBrands = new Set(igState.brands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no').map(b => b.marca));
+          }
+          setView('metrics');
         } else if (action === 'home-go-brand') {
           goToFilteredView('calendar', { brand: actionEl.dataset.brand || '' });
         } else if (action === 'home-go-calendar') {
@@ -4456,6 +5145,96 @@
           sortTable(actionEl.dataset.field);
         } else if (action === 'external-link') {
           e.stopPropagation();
+        } else if (action === 'igm-mode') {
+          igState.displayMode = actionEl.dataset.mode === 'slides' ? 'slides' : 'cards';
+          renderCurrentView();
+        } else if (action === 'igm-scope') {
+          const sc = actionEl.dataset.scope;
+          igState.singleBrand = '';
+          igState.scopeMode = sc;
+          if (sc === 'mine') {
+            const mine = getMyAssignedIgBrandNames();
+            igState.selectedBrands = new Set(mine.length ? mine : igState.brands.map(b => b.marca));
+          } else {
+            igState.selectedBrands = new Set(igState.brands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no').map(b => b.marca));
+          }
+          renderCurrentView();
+        } else if (action === 'igm-toggle-brand') {
+          const bName = actionEl.dataset.brand;
+          if (!bName) return;
+          if (igState.singleBrand) {
+            igState.singleBrand = '';
+            igState.selectedBrands = new Set([bName]);
+          } else if (igState.selectedBrands.has(bName)) {
+            igState.selectedBrands.delete(bName);
+          } else {
+            igState.selectedBrands.add(bName);
+          }
+          igState.scopeMode = 'custom';
+          renderCurrentView();
+        } else if (action === 'igm-preset') {
+          applyIgPreset(actionEl.dataset.preset);
+        } else if (action === 'igm-load-excel') {
+          document.getElementById('igmExcelInput').click();
+        } else if (action === 'igm-reset-data') {
+          resetIgDataset();
+        } else if (action === 'igm-export-pptx') {
+          exportIgPPTX();
+        } else if (action === 'igm-export-pdf') {
+          exportIgPDF();
+        } else if (action === 'igm-present') {
+          toggleIgPresMode();
+        } else if (action === 'igm-toggle-drawer') {
+          igState.drawerOpen = !igState.drawerOpen;
+          renderCurrentView();
+        }
+      });
+
+      container.addEventListener('mouseover', (e) => {
+        const tipEl = e.target.closest('[data-ig-tip-title]');
+        if (tipEl) showIgTooltip(e, tipEl);
+      });
+      container.addEventListener('mousemove', (e) => {
+        const tipEl = e.target.closest('[data-ig-tip-title]');
+        if (tipEl) showIgTooltip(e, tipEl);
+      });
+      container.addEventListener('mouseout', (e) => {
+        const tipEl = e.target.closest('[data-ig-tip-title]');
+        if (tipEl && (!e.relatedTarget || !tipEl.contains(e.relatedTarget))) hideIgTooltip();
+      });
+
+      container.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.id === 'igmInpCoverTitle') {
+          igState.coverTitle = t.value;
+          const el = container.querySelector('.igm-cover-title');
+          if (el) el.textContent = t.value || 'MÉTRICAS INSTAGRAM POR MARCA';
+        } else if (t.id === 'igmInpCoverBadge') {
+          igState.coverBadge = t.value;
+          const el = container.querySelector('.igm-cover-pill.pink');
+          if (el) el.textContent = t.value || 'INSTAGRAM';
+        } else if (t.id === 'igmInpCoverSub') {
+          igState.coverSub = t.value;
+          const el = container.querySelector('.igm-cover-sub');
+          if (el) el.textContent = t.value;
+        } else if (t.id === 'igmInpFooterGlobal') {
+          igState.footerGlobal = t.value;
+          igState.footerMode = t.value.trim() ? 'custom' : 'auto';
+          const sel = document.getElementById('igmSelFooterMode');
+          if (sel) sel.value = igState.footerMode;
+        } else if (t.dataset && t.dataset.igmDrawerInsight !== undefined) {
+          updateIgBrandInsight(Number(t.dataset.igmDrawerInsight), t.value, 'drawer');
+        } else if (t.dataset && t.dataset.igmSlideInsight !== undefined) {
+          updateIgBrandInsight(Number(t.dataset.igmSlideInsight), t.value, 'slide');
+        } else if (t.dataset && t.dataset.igmCardInsight !== undefined) {
+          updateIgBrandInsight(Number(t.dataset.igmCardInsight), t.value, 'card');
+        } else if (t.dataset && t.dataset.igmBrandNote !== undefined) {
+          const idx = Number(t.dataset.igmBrandNote);
+          if (igState.brands[idx]) {
+            igState.brands[idx].nota_pie = t.value;
+            igState.brands[idx]._notaManual = true;
+            schedulePersistIgDataset('Notas IG');
+          }
         }
       });
 
@@ -4464,6 +5243,41 @@
         if (sel) {
           e.stopPropagation();
           quickChangeStatus(sel.dataset.inlineStatus, sel.value);
+          return;
+        }
+        const t = e.target;
+        if (t.id === 'igmSelSingleBrand') {
+          igState.singleBrand = t.value;
+          renderCurrentView();
+        } else if (t.id === 'igmSelYear') {
+          igState.year = Number(t.value);
+          if (igState.preset === 'YTD') applyIgPreset('YTD');
+          else renderCurrentView();
+        } else if (t.id === 'igmSelCompYear') {
+          igState.compYear = Number(t.value);
+          renderCurrentView();
+        } else if (t.id === 'igmSelStartMonth' || t.id === 'igmSelEndMonth') {
+          const sEl = document.getElementById('igmSelStartMonth');
+          const eEl = document.getElementById('igmSelEndMonth');
+          let sm = Number(sEl ? sEl.value : igState.startMonth);
+          let em = Number(eEl ? eEl.value : igState.endMonth);
+          if (em < sm) em = sm;
+          igState.startMonth = sm;
+          igState.endMonth = em;
+          igState.preset = '';
+          renderCurrentView();
+        } else if (t.id === 'igmSelRefMode') {
+          igState.refMode = t.value;
+          renderCurrentView();
+        } else if (t.id === 'igmSelInsightsMode') {
+          igState.insightsMode = t.value;
+          schedulePersistIgDataset('Hallazgos IG');
+          renderCurrentView();
+        } else if (t.id === 'igmSelFooterMode') {
+          igState.footerMode = t.value;
+          renderCurrentView();
+        } else if (t.id === 'igmInpFooterGlobal' || (t.dataset && t.dataset.igmBrandNote !== undefined)) {
+          renderCurrentView();
         }
       });
 
@@ -4865,9 +5679,13 @@
     // 9. VISTAS PRINCIPALES (6 VISTAS CON DOBLE SELLO Y PERMISOS)
     // =========================================================================
     function syncViewChrome() {
-      const isHome = currentView === 'home';
-      document.getElementById('overviewSection').classList.toggle('hidden', isHome);
-      document.getElementById('filtersSection').classList.toggle('hidden', isHome);
+      const hidePlannerChrome = currentView === 'home' || currentView === 'metrics';
+      document.getElementById('overviewSection').classList.toggle('hidden', hidePlannerChrome);
+      document.getElementById('filtersSection').classList.toggle('hidden', hidePlannerChrome);
+      if (currentView !== 'metrics' && igState.presMode) {
+        toggleIgPresMode(true);
+      }
+      hideIgTooltip();
       document.querySelectorAll('#viewTabsNav [data-view]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.view === currentView);
       });
@@ -5117,17 +5935,22 @@
               </div>
             </button>
 
-            <button type="button" class="home-stat-card" data-action="home-go-approved">
-              <div class="home-stat-top">
-                <span class="home-stat-label">Aprobadas / Listas</span>
-                <span class="home-stat-icon" style="background:var(--emerald-bg);color:var(--emerald-ink)">✓</span>
-              </div>
-              <div class="home-stat-num" style="color:var(--emerald)">${approvedAll.length}</div>
-              <div class="home-stat-foot">
-                <span>✓ ${byCoord} Coord. · ★ ${byGerente} Gerente</span>
-                <span class="home-stat-cta">Métricas →</span>
-              </div>
-            </button>
+            ${(() => {
+              const igQuick = getIgQuickHomeSummary();
+              return `
+                <button type="button" class="home-stat-card" data-action="home-go-ig">
+                  <div class="home-stat-top">
+                    <span class="home-stat-label">${igQuick.isPersonal ? 'Mis cuentas IG' : 'Métricas Instagram'}</span>
+                    <span class="home-stat-icon" style="background:#fce7f3;color:#be185d">📸</span>
+                  </div>
+                  <div class="home-stat-num" style="color:#13294B;font-size:26px">${igFmtInt(igQuick.totalFollowers)}</div>
+                  <div class="home-stat-foot">
+                    <span>${igQuick.accountsCount} cuenta${igQuick.accountsCount === 1 ? '' : 's'} · Seguidores</span>
+                    <span class="home-stat-cta" style="color:#be185d">Ver IG →</span>
+                  </div>
+                </button>
+              `;
+            })()}
           </div>
 
           <!-- 2 Columnas limpias: Pendientes por revisar + Próximas -->
@@ -5747,117 +6570,1632 @@
     }
 
     // --- VISTA 5: MÉTRICAS Y METAS ---
-    function renderMetricsView(container) {
-      const scope = filteredPieces;
-      const total = scope.length;
-      const readyList = scope.filter(p => LOCKED_APPROVED_STATUSES.includes(p.estado));
-      const ready = readyList.length;
-      const apprCoord = readyList.filter(p => p.approvedByRole === 'coordinadora').length;
-      const apprGerente = readyList.filter(p => p.approvedByRole === 'gerente').length;
-      const review = scope.filter(p => ['En Revisión', 'Cambios'].includes(p.estado)).length;
-      const withAsset = scope.filter(p => sanitizeUrl(p.assetUrl)).length;
-      const monthsCount = (selectedMonth || onlyThisWeek) ? 1 : Math.max(1, new Set(pieces.map(p => (p.fecha || '').slice(0, 7)).filter(Boolean)).size);
+    // =========================================================================
+    // 9B. MÉTRICAS INSTAGRAM POR CUENTA (INTEGRADO + SYNC EN TIEMPO REAL)
+    // =========================================================================
+    const IG_MONTHS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const IG_MONTHS_LOWER = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const IG_MONTHS_DOT   = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.'];
+    const IG_MONTHS_FULL  = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
 
-      const brandRows = Object.entries(appConfig.brands).map(([brand, info]) => {
-        const count = scope.filter(p => p.marca === brand).length;
-        const goal = (Number(info.goal) || 0) * monthsCount;
-        const pct = goal > 0 ? Math.min(100, Math.round((count / goal) * 100)) : (total ? Math.round((count / total) * 100) : 0);
-        const barColor = goal > 0 && count >= goal ? '#059669' : info.color;
+    const IG_BRAND_ALIASES = {
+      stargas: 'Stargas',
+      total: 'Total',
+      totaltools: 'Total',
+      jadever: 'Jadever',
+      overland: 'Overland',
+      dekasa: 'Dekasa',
+      gruposegna: 'Grupo Zegna',
+      grupozentra: 'Grupo Zegna',
+      grupozenna: 'Grupo Zegna',
+      grupozegna: 'Grupo Zegna',
+      zegna: 'Grupo Zegna',
+      zegnacocina: 'Grupo Zegna',
+      arcoweld: 'Arcoweld',
+      biothermec: 'Biothermec',
+      luminika: 'Luminika',
+      weldtech: 'Weldtech',
+      flammer: 'Flammer',
+      hoffmanarc: 'HoffmanArc',
+      strugger: 'Strugger',
+      fridegotto: 'Hermanos Fridegotto',
+      hermanosfridegotto: 'Hermanos Fridegotto',
+      hnosfridegotto: 'Hermanos Fridegotto',
+      tiendastotal: 'Total Tiendas',
+      totaltiendas: 'Total Tiendas',
+    };
+
+    function getIgSeedData() {
+      const d = window.IG_METRICS_DEFAULT_DATA;
+      if (d && Array.isArray(d.brands) && Array.isArray(d.rows)) return d;
+      return { brands: [], rows: [] };
+    }
+
+    function getIgAssets() {
+      return window.IG_METRICS_ASSETS || { cover_bg: '', marketing_logo: '', brand_logos: {}, logo_dims: {} };
+    }
+
+    function igNormKey(k) {
+      return String(k || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    }
+
+    function igFmtInt(n) {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return 'S/D';
+      return Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function igFmtPct(curr, prev) {
+      if (prev === null || prev === undefined || Number(prev) === 0 || curr === null || curr === undefined) return null;
+      const pct = Math.round(((Number(curr) - Number(prev)) / Number(prev)) * 100);
+      if (pct > 0) return { text: '+' + igFmtInt(pct) + '%', cls: 'pos', val: pct };
+      if (pct < 0) return { text: '−' + igFmtInt(Math.abs(pct)) + '%', cls: 'neg', val: pct };
+      return { text: '0%', cls: 'neu', val: 0 };
+    }
+
+    function igPctHex(cls) { return cls === 'pos' ? '17703F' : (cls === 'neg' ? 'B3261E' : '55606B'); }
+    function igCleanHex(hex) { return String(hex || '#13294B').replace('#', '').toUpperCase(); }
+    function igHexToRgba(hex, alpha) {
+      const h = String(hex || '#13294B').replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+      const num = parseInt(full, 16) || 0;
+      return `rgba(${(num >> 16) & 255},${(num >> 8) & 255},${num & 255},${alpha})`;
+    }
+
+    function igNiceScale(maxVal) {
+      if (!maxVal || maxVal <= 0) return { max: 100, step: 25, ticks: [0, 25, 50, 75, 100] };
+      const targetMax = maxVal * 1.12;
+      const pow10 = Math.pow(10, Math.floor(Math.log10(targetMax)));
+      let bestStep = pow10 / 5, bestTop = Math.ceil(targetMax / bestStep) * bestStep;
+      for (const mult of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5]) {
+        const step = mult * pow10, top = Math.ceil(targetMax / step) * step, count = Math.round(top / step);
+        if (count >= 5 && count <= 8) { bestStep = step; bestTop = top; break; }
+      }
+      const ticks = [];
+      for (let v = 0; v <= bestTop + bestStep * 0.01; v += bestStep) ticks.push(Math.round(v));
+      return { max: bestTop, step: bestStep, ticks };
+    }
+
+    function igPeriodShortLabel(sm, em) {
+      return sm === em ? IG_MONTHS_LOWER[sm - 1] : `${IG_MONTHS_LOWER[sm - 1]}–${IG_MONTHS_LOWER[em - 1]}`;
+    }
+
+    function igPeriodCoverBadge(sm, em) {
+      return sm === em ? IG_MONTHS_FULL[sm - 1] : `${IG_MONTHS_FULL[sm - 1]} – ${IG_MONTHS_FULL[em - 1]}`;
+    }
+
+    function shouldShowIgInsights(brandCfg) {
+      if (igState.insightsMode === 'none') return false;
+      if (igState.insightsMode === 'always') return true;
+      return Boolean(String((brandCfg && brandCfg.hallazgos) || '').trim());
+    }
+
+    let igSaveTimer = null;
+    function schedulePersistIgDataset(label = 'Hallazgos IG') {
+      if (!canEditSettings()) return;
+      if (igSaveTimer) clearTimeout(igSaveTimer);
+      igSaveTimer = setTimeout(() => {
+        persistIgDataset(igState.fileName || label);
+      }, 600);
+    }
+
+    function updateIgBrandInsight(idx, val, source) {
+      if (!igState.brands[idx]) return;
+      const prevEmpty = !String(igState.brands[idx].hallazgos || '').trim();
+      igState.brands[idx].hallazgos = val;
+      const nowEmpty = !String(val || '').trim();
+
+      if (source !== 'drawer') {
+        document.querySelectorAll(`[data-igm-drawer-insight="${idx}"]`).forEach(el => {
+          if (el.value !== val) el.value = val;
+        });
+      }
+      if (source !== 'slide') {
+        document.querySelectorAll(`[data-igm-slide-insight="${idx}"]`).forEach(el => {
+          if (el.value !== val) el.value = val;
+        });
+      }
+      if (source !== 'card') {
+        document.querySelectorAll(`[data-igm-card-insight="${idx}"]`).forEach(el => {
+          if (el.value !== val) el.value = val;
+        });
+      }
+      document.querySelectorAll(`[data-igm-static-insight="${idx}"]`).forEach(el => {
+        el.textContent = val || 'Sin hallazgos registrados para este período.';
+      });
+
+      schedulePersistIgDataset('Hallazgos IG');
+      if (igState.insightsMode === 'auto' && prevEmpty !== nowEmpty && source === 'drawer') {
+        renderCurrentView();
+      }
+    }
+
+    function initIgMetricsState() {
+      const seed = getIgSeedData();
+      igState.brands = structuredCloneSafe(seed.brands).map(b => ({ ...b, hallazgos: b.hallazgos || '' }));
+      igState.rows = structuredCloneSafe(seed.rows);
+      igState.selectedBrands = new Set(igState.brands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no').map(b => b.marca));
+      igState.insightsMode = 'always';
+      igState.fileName = '';
+      igState.savedAt = '';
+      igState.isCustomLoaded = false;
+      syncIgYearRangeFromRows();
+
+      if (appMode === 'demo') {
+        try {
+          const raw = localStorage.getItem(IG_DEMO_STORAGE_KEY)
+            || localStorage.getItem('ig_reportes_offline_v4')
+            || localStorage.getItem('ig_reportes_offline_v2');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.brands) && Array.isArray(parsed.rows) && parsed.rows.length) {
+              applyIncomingIgDataset(parsed, false);
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    function syncIgYearRangeFromRows() {
+      if (!igState.rows.length) {
+        igState.year = 2026; igState.compYear = 2025; igState.startMonth = 1; igState.endMonth = 11;
+        return;
+      }
+      const years = Array.from(new Set(igState.rows.map(r => Number(r.anio)).filter(Boolean))).sort((a, b) => b - a);
+      const latestYear = years[0] || 2026;
+      const maxM = Math.max(...igState.rows.filter(r => Number(r.anio) === latestYear).map(r => Number(r.mes_num) || 1));
+      igState.year = latestYear;
+      igState.compYear = years.includes(latestYear - 1) ? (latestYear - 1) : (years[1] || 0);
+      igState.startMonth = 1;
+      igState.endMonth = Math.min(12, Math.max(1, maxM));
+      igState.preset = 'YTD';
+    }
+
+    function applyIncomingIgDataset(payload, fromRealtime = false) {
+      if (!payload || !Array.isArray(payload.brands) || !Array.isArray(payload.rows) || !payload.rows.length) return;
+      igState.brands = structuredCloneSafe(payload.brands).map(b => ({ ...b, hallazgos: b.hallazgos || '' }));
+      igState.rows = structuredCloneSafe(payload.rows);
+      if (payload.insightsMode && ['always', 'auto', 'none'].includes(payload.insightsMode)) {
+        igState.insightsMode = payload.insightsMode;
+      }
+      igState.fileName = payload.fileName || '';
+      igState.savedAt = payload.savedAt || '';
+      igState.isCustomLoaded = true;
+      if (!fromRealtime) {
+        igState.selectedBrands = new Set(igState.brands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no').map(b => b.marca));
+        syncIgYearRangeFromRows();
+      } else {
+        const validYears = new Set(igState.rows.map(r => Number(r.anio)).filter(Boolean));
+        if (!validYears.has(igState.year)) syncIgYearRangeFromRows();
+        if (currentView === 'metrics' || currentView === 'home') renderCurrentView();
+        showToast('📊 Métricas de Instagram actualizadas en tiempo real.');
+      }
+    }
+
+    async function persistIgDataset(fileName) {
+      const savedAt = new Date().toLocaleDateString('es-VE');
+      igState.fileName = fileName || igState.fileName || 'Excel IG';
+      igState.savedAt = savedAt;
+      igState.isCustomLoaded = true;
+      const payload = {
+        fileName: igState.fileName,
+        savedAt,
+        insightsMode: igState.insightsMode,
+        brands: igState.brands,
+        rows: igState.rows,
+      };
+      if (appMode === 'supabase' && sbClient) {
+        const { error } = await sbClient.from('app_settings').upsert({
+          id: IG_SUPABASE_ROW_ID,
+          brands: payload,
+          channels: {},
+          owners: [],
+          updated_by: currentUser ? currentUser.id : null,
+        });
+        if (error) {
+          showToast(`Error guardando métricas en Supabase: ${error.message}`);
+          return false;
+        }
+      } else {
+        try { localStorage.setItem(IG_DEMO_STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+      }
+      return true;
+    }
+
+    async function resetIgDataset() {
+      if (!canEditSettings()) return showToast('Solo Coordinación o Gerencia puede restaurar la base oficial de métricas.');
+      if (appMode === 'supabase' && sbClient) {
+        await sbClient.from('app_settings').delete().eq('id', IG_SUPABASE_ROW_ID);
+      } else {
+        try {
+          localStorage.removeItem(IG_DEMO_STORAGE_KEY);
+          localStorage.removeItem('ig_reportes_offline_v4');
+          localStorage.removeItem('ig_reportes_offline_v2');
+        } catch (e) {}
+      }
+      const seed = getIgSeedData();
+      igState.brands = structuredCloneSafe(seed.brands).map(b => ({ ...b, hallazgos: b.hallazgos || '' }));
+      igState.rows = structuredCloneSafe(seed.rows);
+      igState.selectedBrands = new Set(igState.brands.map(b => b.marca));
+      igState.insightsMode = 'always';
+      igState.fileName = '';
+      igState.savedAt = '';
+      igState.isCustomLoaded = false;
+      igState.scopeMode = 'all';
+      igState.singleBrand = '';
+      syncIgYearRangeFromRows();
+      renderCurrentView();
+      showToast('Base oficial de Métricas IG restaurada.');
+    }
+
+    function getMyAssignedIgBrandNames() {
+      if (!currentUser || !Array.isArray(currentUser.assignedBrands) || !currentUser.assignedBrands.length) return [];
+      const matched = new Set();
+      currentUser.assignedBrands.forEach(rawB => {
+        const nk = igNormKey(rawB);
+        if (nk === 'total' || nk === 'totaltools') {
+          matched.add('Total');
+          matched.add('Total Tiendas');
+        } else if (nk === 'zegnacocina' || nk === 'zegna' || nk === 'grupozegna') {
+          matched.add('Grupo Zegna');
+        } else if (IG_BRAND_ALIASES[nk]) {
+          matched.add(IG_BRAND_ALIASES[nk]);
+        }
+        igState.brands.forEach(b => {
+          if (igNormKey(b.marca) === nk) matched.add(b.marca);
+        });
+      });
+      return Array.from(matched).filter(name => igState.brands.some(b => b.marca === name));
+    }
+
+    function getActiveIgBrands() {
+      if (!igState.brands.length) initIgMetricsState();
+      return igState.brands
+        .filter(b => {
+          if (String(b.activa || 'Sí').toLowerCase() === 'no') return false;
+          if (igState.singleBrand) return b.marca === igState.singleBrand;
+          return igState.selectedBrands.has(b.marca);
+        })
+        .sort((a, b) => (Number(a.orden) || 999) - (Number(b.orden) || 999));
+    }
+
+    function getIgQuickHomeSummary() {
+      if (!igState.brands.length) initIgMetricsState();
+      const myNames = isCM() ? getMyAssignedIgBrandNames() : [];
+      const targetBrands = myNames.length
+        ? igState.brands.filter(b => myNames.includes(b.marca))
+        : igState.brands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no');
+      let totalFollowers = 0;
+      targetBrands.forEach(b => {
+        const d = getIgBrandMetrics(b, igState.year, igState.compYear, igState.startMonth, igState.endMonth, igState.refMode);
+        if (d.endFollowers !== null) totalFollowers += d.endFollowers;
+      });
+      return {
+        accountsCount: targetBrands.length,
+        totalFollowers,
+        isPersonal: myNames.length > 0,
+      };
+    }
+
+    function igApplyYearTokens(str, year, compYear) {
+      let out = String(str || '').trim();
+      if (!out) return '';
+      out = out.replace(/\{anio\}/gi, String(year || ''));
+      out = out.replace(/\{comp\}/gi, compYear ? String(compYear) : '');
+      return out;
+    }
+
+    function igResolveFooterNote(brandCfg, hasRefCurve, year, compYear, refMode) {
+      const mode = igState.footerMode || 'auto';
+      if (mode === 'none') return '';
+      if (mode === 'custom') return igApplyYearTokens(igState.footerGlobal || '', year, compYear);
+      const raw = String(brandCfg.nota_pie || '').trim();
+      if (!raw) return (refMode === 'prev' && !hasRefCurve && compYear) ? `Sin datos ${compYear}` : '';
+      if (refMode !== 'prev' || !compYear) {
+        if (/curva\s+(\{comp\}|20\d{2})|cierre\s+(\{comp\}|20\d{2})|sin\s+datos\s+(\{comp\}|20\d{2})|\{comp\}/i.test(raw)) return '';
+        return igApplyYearTokens(raw, year, compYear);
+      }
+      if (!brandCfg._notaManual && /^sin\s+datos\s+2025\b/i.test(raw) && compYear !== 2025) {
+        return hasRefCurve ? '' : `Sin datos ${compYear}`;
+      }
+      let resolved = igApplyYearTokens(raw, year, compYear);
+      if (!brandCfg._notaManual && compYear !== 2025 && /\b2025\b/.test(resolved) && !/\{comp\}/i.test(raw)) {
+        resolved = resolved.replace(/\b2025\b/g, String(compYear));
+      }
+      return resolved;
+    }
+
+    function getIgBrandMetrics(brandCfg, year, compYear, sm, em, refMode) {
+      const bRowsCur = igState.rows.filter(r => r.marca === brandCfg.marca && Number(r.anio) === year);
+      const bRowsPrev = compYear ? igState.rows.filter(r => r.marca === brandCfg.marca && Number(r.anio) === compYear) : [];
+      const bRowsYrMinus1 = igState.rows.filter(r => r.marca === brandCfg.marca && Number(r.anio) === (year - 1));
+
+      const byMonthCur = {}, byMonthPrev = {};
+      bRowsCur.forEach(r => { byMonthCur[Number(r.mes_num)] = r; });
+      bRowsPrev.forEach(r => { byMonthPrev[Number(r.mes_num)] = r; });
+      const decPrevRow = bRowsYrMinus1.find(r => Number(r.mes_num) === 12);
+
+      const months = [];
+      for (let m = sm; m <= em; m++) months.push(m);
+
+      const curFollowers = months.map(m => {
+        const row = byMonthCur[m];
+        return (row && row.seguidores !== null && row.seguidores !== '' && !Number.isNaN(Number(row.seguidores))) ? Number(row.seguidores) : null;
+      });
+
+      let refFollowers = months.map(() => null), refLegend = '';
+      if (refMode === 'prev' && compYear) {
+        refFollowers = months.map(m => {
+          const row = byMonthPrev[m];
+          return (row && row.seguidores !== null && row.seguidores !== '' && !Number.isNaN(Number(row.seguidores))) ? Number(row.seguidores) : null;
+        });
+      } else if (refMode === 'meta') {
+        refFollowers = months.map(m => {
+          const row = byMonthCur[m];
+          return (row && row.meta_seguidores !== null && row.meta_seguidores !== '' && !Number.isNaN(Number(row.meta_seguidores))) ? Number(row.meta_seguidores) : null;
+        });
+        refLegend = 'Meta';
+      }
+      const hasRefCurve = refFollowers.some(v => v !== null);
+      const footerNote = igResolveFooterNote(brandCfg, hasRefCurve, year, compYear, refMode);
+      if (refMode === 'prev' && compYear) {
+        refLegend = `${compYear}${footerNote.includes('*') ? '*' : ''}`;
+      }
+
+      const validCurIdx = curFollowers.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
+      const endIdx = validCurIdx.length ? validCurIdx[validCurIdx.length - 1] : -1;
+      const endMonthActual = endIdx >= 0 ? months[endIdx] : em;
+      const endFollowers = endIdx >= 0 ? curFollowers[endIdx] : null;
+
+      let baseFollowers = null, baseLabel = '', growthLabel = '';
+      if (sm === 1 && decPrevRow && decPrevRow.seguidores !== null && decPrevRow.seguidores !== '' && !Number.isNaN(Number(decPrevRow.seguidores))) {
+        baseFollowers = Number(decPrevRow.seguidores);
+        baseLabel = `Seguidores cierre ${year - 1}`;
+        growthLabel = `Crecimiento vs cierre ${year - 1}`;
+      } else if (sm === 1 && brandCfg.cierre_prev !== null && brandCfg.cierre_prev !== '' && !Number.isNaN(Number(brandCfg.cierre_prev)) && Number(brandCfg.anio_prev || compYear) === year - 1) {
+        baseFollowers = Number(brandCfg.cierre_prev);
+        const prevYr = brandCfg.anio_prev || (year - 1);
+        baseLabel = `Seguidores cierre ${prevYr}`;
+        growthLabel = `Crecimiento vs cierre ${prevYr}`;
+      } else if (sm > 1 && byMonthCur[sm - 1] && byMonthCur[sm - 1].seguidores != null) {
+        baseFollowers = Number(byMonthCur[sm - 1].seguidores);
+        baseLabel = `Seguidores ${IG_MONTHS_DOT[sm - 2]} ${year}`;
+        growthLabel = `Crecimiento desde ${IG_MONTHS_DOT[sm - 2]}`;
+      } else if (validCurIdx.length) {
+        const firstM = months[validCurIdx[0]];
+        baseFollowers = curFollowers[validCurIdx[0]];
+        baseLabel = `Seguidores ${IG_MONTHS_DOT[firstM - 1]} ${year}`;
+        growthLabel = `Crecimiento desde ${IG_MONTHS_DOT[firstM - 1]}`;
+      } else {
+        baseLabel = 'Seguidores inicio';
+        growthLabel = 'Crecimiento';
+      }
+
+      const endLabel = `Seguidores ${IG_MONTHS_DOT[endMonthActual - 1]} ${year}`;
+      const growthPct = igFmtPct(endFollowers, baseFollowers);
+
+      const useMonthlyBars = months.length <= 3;
+      const buckets = [];
+      if (useMonthlyBars) {
+        months.forEach(m => buckets.push({ label: IG_MONTHS_SHORT[m - 1], months: [m] }));
+      } else {
+        const qStart = Math.floor((sm - 1) / 3) + 1, qEnd = Math.floor((em - 1) / 3) + 1;
+        for (let q = qStart; q <= qEnd; q++) {
+          const qm = [q * 3 - 2, q * 3 - 1, q * 3].filter(m => m >= sm && m <= em);
+          buckets.push({ label: `T${q}`, months: qm });
+        }
+      }
+
+      function sumMetric(byM, mList, field) {
+        let found = false, total = 0;
+        for (const m of mList) {
+          const row = byM[m];
+          if (!row) continue;
+          let val = row[field];
+          if (field === 'interacciones' && (val === null || val === undefined || val === '')) {
+            const parts = [row.me_gusta, row.comentarios, row.compartidos, row.guardados].filter(x => x !== null && x !== undefined && x !== '' && !Number.isNaN(Number(x)));
+            if (parts.length) val = parts.reduce((a, b) => a + Number(b), 0);
+          }
+          if (val !== null && val !== undefined && val !== '' && !Number.isNaN(Number(val))) {
+            total += Number(val);
+            found = true;
+          }
+        }
+        return found ? total : null;
+      }
+
+      const metrics = [
+        { key: 'visualizaciones', title: 'Visualizaciones' },
+        { key: 'alcance', title: 'Alcance' },
+        { key: 'interacciones', title: 'Interacciones' },
+      ].map(md => {
+        const totalCur = sumMetric(byMonthCur, months, md.key);
+        const totalPrevAll = compYear ? sumMetric(byMonthPrev, months, md.key) : null;
+        const bucketData = buckets.map(bk => ({
+          label: bk.label,
+          cur: sumMetric(byMonthCur, bk.months, md.key),
+          prev: compYear ? sumMetric(byMonthPrev, bk.months, md.key) : null,
+        }));
+        const hasAnyPrev = bucketData.some(b => b.prev !== null);
+        const commonBuckets = bucketData.filter(b => b.prev !== null && b.cur !== null);
+        const allCurBucketsHavePrev = bucketData.filter(b => b.cur !== null).every(b => b.prev !== null);
+
+        let compHtml = '', compRuns = [], comparablePrev = null, comparableCur = null;
+        if (!compYear) {
+          compHtml = '';
+        } else if (!hasAnyPrev || !commonBuckets.length) {
+          compHtml = `${compYear}: S/D`;
+          compRuns = [{ text: `${compYear}: S/D`, options: { color: '55606B', bold: false } }];
+        } else if (allCurBucketsHavePrev) {
+          const totalPrev = commonBuckets.reduce((s, b) => s + b.prev, 0);
+          comparablePrev = totalPrev;
+          comparableCur = totalCur;
+          const p = igFmtPct(totalCur, totalPrev);
+          compHtml = `${compYear}: ${igFmtInt(totalPrev)}${p ? ` · <span class="pct-${p.cls} igm-pct-${p.cls}">${p.text}</span>` : ''}`;
+          compRuns = [{ text: `${compYear}: ${igFmtInt(totalPrev)}${p ? ' · ' : ''}`, options: { color: '55606B', bold: false } }];
+          if (p) compRuns.push({ text: p.text, options: { color: igPctHex(p.cls), bold: true } });
+        } else {
+          const labels = commonBuckets.map(b => b.label);
+          const qNums = labels.map(l => Number(String(l).replace(/^T/, '')));
+          const isConsecQ = labels.length >= 3 && qNums.every((q, i) => !Number.isNaN(q) && (i === 0 || q === qNums[i - 1] + 1));
+          const lblStr = labels.length === 2
+            ? `${labels[0]} y ${labels[1]}`
+            : (isConsecQ ? `${labels[0]}–${labels[labels.length - 1]}` : (labels.length > 2 ? `${labels.slice(0, -1).join(', ')} y ${labels[labels.length - 1]}` : labels.join(', ')));
+          const sumPrevCommon = commonBuckets.reduce((s, b) => s + b.prev, 0);
+          const sumCurCommon = commonBuckets.reduce((s, b) => s + b.cur, 0);
+          comparablePrev = sumPrevCommon;
+          comparableCur = sumCurCommon;
+          const p = igFmtPct(sumCurCommon, sumPrevCommon);
+          compHtml = `${escapeHtml(lblStr)}: ${igFmtInt(sumPrevCommon)} → ${igFmtInt(sumCurCommon)}${p ? ` · <span class="pct-${p.cls} igm-pct-${p.cls}">${p.text}</span>` : ''}`;
+          compRuns = [{ text: `${lblStr}: ${igFmtInt(sumPrevCommon)} → ${igFmtInt(sumCurCommon)}${p ? ' · ' : ''}`, options: { color: '55606B', bold: false } }];
+          if (p) compRuns.push({ text: p.text, options: { color: igPctHex(p.cls), bold: true } });
+        }
+        return { key: md.key, title: md.title, totalCur, totalPrevAll, comparablePrev, comparableCur, compHtml, compRuns, hasAnyPrev, buckets: bucketData };
+      });
+
+      return { months, curFollowers, refFollowers, hasRefCurve, refLegend, footerNote, baseLabel, baseFollowers, endLabel, endFollowers, growthLabel, growthPct, metrics };
+    }
+
+    function buildIgFollowerSVG(data, brandColor, year, chartH) {
+      const W = 604, H = chartH || 368, padL = 78, padR = 16, padT = 16, padB = 38, plotW = W - padL - padR, plotH = H - padT - padB;
+      const allVals = [...data.curFollowers, ...(data.hasRefCurve ? data.refFollowers : [])].filter(v => v !== null);
+      const scale = igNiceScale(allVals.length ? Math.max(...allVals) : 100);
+      const n = data.months.length;
+      const xPos = (i) => n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW;
+      const yPos = (v) => padT + plotH - (v / scale.max) * plotH;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">`;
+      scale.ticks.forEach(t => {
+        const y = yPos(t);
+        svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E3E1DC" stroke-width="1.2" />`;
+        svg += `<text x="${padL - 12}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" fill="#55606B">${igFmtInt(t)}</text>`;
+      });
+
+      const curPts = [];
+      data.curFollowers.forEach((v, i) => { if (v !== null) curPts.push({ i, m: data.months[i], v, x: xPos(i), y: yPos(v) }); });
+      if (curPts.length >= 2) {
+        const baseY = yPos(0);
+        const polyPts = [`${curPts[0].x.toFixed(1)},${baseY.toFixed(1)}`, ...curPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`), `${curPts[curPts.length - 1].x.toFixed(1)},${baseY.toFixed(1)}`].join(' ');
+        svg += `<polygon points="${polyPts}" fill="${igHexToRgba(brandColor, 0.13)}" />`;
+      }
+      if (data.hasRefCurve) {
+        const refPts = [];
+        data.refFollowers.forEach((v, i) => { if (v !== null) refPts.push({ i, m: data.months[i], v, x: xPos(i), y: yPos(v) }); });
+        if (refPts.length >= 2) {
+          svg += `<path d="${refPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#9AA3AD" stroke-width="4" stroke-dasharray="10 8" />`;
+        }
+        refPts.forEach((p, idx) => {
+          if ((refPts.length <= 4) || (idx === refPts.length - 1)) svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7.5" fill="#9AA3AD" />`;
+          svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="13" fill="transparent" style="cursor:pointer" data-ig-tip-title="${escapeHtml(`${IG_MONTHS_SHORT[p.m - 1]} (${data.refLegend})`)}" data-ig-tip-val="${escapeHtml(`${igFmtInt(p.v)} seguidores`)}" />`;
+        });
+      }
+      if (curPts.length >= 2) {
+        svg += `<path d="${curPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${escapeHtml(brandColor)}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+      curPts.forEach((p, idx) => {
+        if (idx === curPts.length - 1) svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9.5" fill="${escapeHtml(brandColor)}" />`;
+        else if (curPts.length <= 4) svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="${escapeHtml(brandColor)}" />`;
+        svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="transparent" style="cursor:pointer" data-ig-tip-title="${escapeHtml(`${IG_MONTHS_SHORT[p.m - 1]} ${year}`)}" data-ig-tip-val="${escapeHtml(`${igFmtInt(p.v)} seguidores`)}" />`;
+      });
+      const xFontSize = n >= 11 ? 13 : 14.5;
+      data.months.forEach((m, i) => {
+        svg += `<text x="${xPos(i).toFixed(1)}" y="${(H - 12).toFixed(1)}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${xFontSize}" fill="#55606B">${IG_MONTHS_SHORT[m - 1]}</text>`;
+      });
+      return svg + '</svg>';
+    }
+
+    function buildIgMiniBarsSVG(metric, brandColor, year, compYear, compactHeight) {
+      const buckets = metric.buckets, paired = metric.hasAnyPrev, compact = paired && buckets.length >= 4;
+      const barW = paired ? (compact ? 14 : 17) : 20, innerGap = compact ? 2.5 : 3;
+      const groupW = paired ? (barW * 2 + innerGap) : barW, groupGap = paired ? (compact ? 13 : 18) : 20;
+      const padX = 4, W = Math.max(120, padX * 2 + buckets.length * groupW + Math.max(0, buckets.length - 1) * groupGap);
+      const H = compactHeight ? 78 : 92, maxBarH = compactHeight ? 48 : 62, baseY = compactHeight ? 55 : 68;
+      const allVals = [];
+      buckets.forEach(b => { if (b.cur !== null) allVals.push(b.cur); if (paired && b.prev !== null) allVals.push(b.prev); });
+      const maxVal = allVals.length ? Math.max(...allVals) : 1;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+      buckets.forEach((b, idx) => {
+        const gx = W - padX - (buckets.length - idx) * groupW - (buckets.length - 1 - idx) * groupGap;
+        if (paired) {
+          if (b.prev !== null && b.prev > 0) {
+            const bh = Math.max(3, (b.prev / maxVal) * maxBarH);
+            svg += `<rect x="${gx.toFixed(1)}" y="${(baseY - bh).toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="2" fill="#B9C0C8" style="cursor:pointer" data-ig-tip-title="${escapeHtml(`${b.label} · ${compYear}`)}" data-ig-tip-val="${escapeHtml(igFmtInt(b.prev))}" />`;
+          } else svg += `<rect x="${gx.toFixed(1)}" y="${baseY - 2.5}" width="${barW}" height="2.5" rx="1" fill="#E3E1DC" />`;
+          const cx = gx + barW + innerGap;
+          if (b.cur !== null && b.cur > 0) {
+            const bh = Math.max(3, (b.cur / maxVal) * maxBarH);
+            svg += `<rect x="${cx.toFixed(1)}" y="${(baseY - bh).toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="2" fill="${escapeHtml(brandColor)}" style="cursor:pointer" data-ig-tip-title="${escapeHtml(`${b.label} · ${year}`)}" data-ig-tip-val="${escapeHtml(igFmtInt(b.cur))}" />`;
+          } else svg += `<rect x="${cx.toFixed(1)}" y="${baseY - 2.5}" width="${barW}" height="2.5" rx="1" fill="#E3E1DC" />`;
+          svg += `<text x="${(gx + groupW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${compact ? 13 : 14}" fill="#55606B">${escapeHtml(b.label)}</text>`;
+        } else {
+          if (b.cur !== null && b.cur > 0) {
+            const bh = Math.max(3, (b.cur / maxVal) * maxBarH);
+            svg += `<rect x="${gx.toFixed(1)}" y="${(baseY - bh).toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="2" fill="${escapeHtml(brandColor)}" style="cursor:pointer" data-ig-tip-title="${escapeHtml(`${b.label} · ${year}`)}" data-ig-tip-val="${escapeHtml(igFmtInt(b.cur))}" />`;
+          } else svg += `<rect x="${gx.toFixed(1)}" y="${baseY - 2.5}" width="${barW}" height="2.5" rx="1" fill="#E3E1DC" />`;
+          svg += `<text x="${(gx + barW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" fill="#55606B">${escapeHtml(b.label)}</text>`;
+        }
+      });
+      return svg + '</svg>';
+    }
+
+    function renderIgFollowerChartPNG(data, brandColor, chartH) {
+      const W = 604, H = chartH || 368, SCALE = 3;
+      const canvas = document.createElement('canvas');
+      canvas.width = W * SCALE; canvas.height = H * SCALE;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(SCALE, SCALE);
+      const padL = 78, padR = 16, padT = 16, padB = 38, plotW = W - padL - padR, plotH = H - padT - padB;
+      const allVals = [...data.curFollowers, ...(data.hasRefCurve ? data.refFollowers : [])].filter(v => v !== null);
+      const scale = igNiceScale(allVals.length ? Math.max(...allVals) : 100);
+      const n = data.months.length;
+      const xPos = (i) => n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW;
+      const yPos = (v) => padT + plotH - (v / scale.max) * plotH;
+
+      ctx.font = '400 14px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      scale.ticks.forEach(t => {
+        const y = yPos(t);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y);
+        ctx.strokeStyle = '#E3E1DC'; ctx.lineWidth = 1.2; ctx.setLineDash([]); ctx.stroke();
+        ctx.fillStyle = '#55606B'; ctx.fillText(igFmtInt(t), padL - 12, y);
+      });
+      const curPts = [];
+      data.curFollowers.forEach((v, i) => { if (v !== null) curPts.push({ i, m: data.months[i], v, x: xPos(i), y: yPos(v) }); });
+      if (curPts.length >= 2) {
+        const baseY = yPos(0);
+        ctx.beginPath(); ctx.moveTo(curPts[0].x, baseY); curPts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(curPts[curPts.length - 1].x, baseY); ctx.closePath();
+        ctx.fillStyle = igHexToRgba(brandColor, 0.13); ctx.fill();
+      }
+      if (data.hasRefCurve) {
+        const refPts = [];
+        data.refFollowers.forEach((v, i) => { if (v !== null) refPts.push({ i, m: data.months[i], v, x: xPos(i), y: yPos(v) }); });
+        if (refPts.length >= 2) {
+          ctx.beginPath(); refPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.strokeStyle = '#9AA3AD'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
+        }
+        refPts.forEach((p, idx) => {
+          if ((refPts.length <= 4) || (idx === refPts.length - 1)) {
+            ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2); ctx.fillStyle = '#9AA3AD'; ctx.fill();
+          }
+        });
+      }
+      if (curPts.length >= 2) {
+        ctx.beginPath(); curPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = brandColor; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([]); ctx.stroke();
+      }
+      curPts.forEach((p, idx) => {
+        if (idx === curPts.length - 1) { ctx.beginPath(); ctx.arc(p.x, p.y, 9.5, 0, Math.PI * 2); ctx.fillStyle = brandColor; ctx.fill(); }
+        else if (curPts.length <= 4) { ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fillStyle = brandColor; ctx.fill(); }
+      });
+      const xFontSize = n >= 11 ? 13 : 14.5;
+      ctx.font = `400 ${xFontSize}px "Segoe UI", Arial, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#55606B';
+      data.months.forEach((m, i) => ctx.fillText(IG_MONTHS_SHORT[m - 1], xPos(i), H - 12));
+      return canvas.toDataURL('image/png');
+    }
+
+    function renderMetricsView(container) {
+      if (!igState.brands.length) initIgMetricsState();
+      const assets = getIgAssets();
+      const yearsSet = new Set(igState.rows.map(r => Number(r.anio)).filter(Boolean));
+      if (!yearsSet.size) { yearsSet.add(2025); yearsSet.add(2026); }
+      const years = Array.from(yearsSet).sort((a, b) => b - a);
+      if (!years.includes(igState.year)) igState.year = years[0];
+
+      const sm = igState.startMonth, em = igState.endMonth;
+      const shortPeriod = igPeriodShortLabel(sm, em);
+      const rangePill = igPeriodCoverBadge(sm, em);
+      const myIgNames = getMyAssignedIgBrandNames();
+      const activeBrands = getActiveIgBrands();
+      const canManageIg = canEditSettings();
+
+      // Portfolio summary totals across active accounts
+      let sumBaseFollowers = 0, hasBaseFollowers = false;
+      let sumEndFollowers = 0, hasEndFollowers = false;
+      const sumVal = { visualizaciones: 0, alcance: 0, interacciones: 0 };
+      const sumPrev = { visualizaciones: 0, alcance: 0, interacciones: 0 };
+      const hasPrev = { visualizaciones: false, alcance: false, interacciones: false };
+
+      const computedList = activeBrands.map(b => {
+        const d = getIgBrandMetrics(b, igState.year, igState.compYear, sm, em, igState.refMode);
+        if (d.baseFollowers !== null && d.endFollowers !== null) {
+          sumBaseFollowers += d.baseFollowers;
+          hasBaseFollowers = true;
+        }
+        if (d.endFollowers !== null) {
+          sumEndFollowers += d.endFollowers;
+          hasEndFollowers = true;
+        }
+        d.metrics.forEach(m => {
+          if (m.totalCur !== null) sumVal[m.key] += m.totalCur;
+          if (m.comparablePrev !== null && m.comparableCur !== null) {
+            sumPrev[m.key] += m.comparablePrev;
+            hasPrev[m.key] = true;
+          }
+        });
+        return { brand: b, data: d };
+      });
+
+      const folGrowth = hasBaseFollowers && hasEndFollowers ? igFmtPct(sumEndFollowers, sumBaseFollowers) : null;
+      const visGrowth = hasPrev.visualizaciones ? igFmtPct(sumVal.visualizaciones, sumPrev.visualizaciones) : null;
+      const alcGrowth = hasPrev.alcance ? igFmtPct(sumVal.alcance, sumPrev.alcance) : null;
+      const intGrowth = hasPrev.interacciones ? igFmtPct(sumVal.interacciones, sumPrev.interacciones) : null;
+
+      const maxLoadedMonth = Math.max(1, ...igState.rows.filter(r => Number(r.anio) === igState.year).map(r => Number(r.mes_num) || 1));
+      const statusText = igState.isCustomLoaded && igState.fileName
+        ? `● Sincronizado: ${igState.fileName}${igState.savedAt ? ` (${igState.savedAt})` : ''}`
+        : `● Base 2025 actualizada + ${igState.year} (hasta ${IG_MONTHS_SHORT[maxLoadedMonth - 1]})`;
+
+      const presets = [
+        { code: 'YTD', label: 'Acumulado' },
+        { code: 'T1', label: 'T1' },
+        { code: 'T2', label: 'T2' },
+        { code: 'T3', label: 'T3' },
+        { code: 'T4', label: 'T4' },
+        { code: 'S1', label: 'S1' },
+        { code: 'S2', label: 'S2' },
+        { code: 'ANUAL', label: 'Anual' },
+      ];
+
+      const monthOptionsStart = IG_MONTHS_SHORT.map((m, i) => `<option value="${i + 1}" ${sm === i + 1 ? 'selected' : ''}>${m}</option>`).join('');
+      const monthOptionsEnd = IG_MONTHS_SHORT.map((m, i) => `<option value="${i + 1}" ${em === i + 1 ? 'selected' : ''}>${m}</option>`).join('');
+      const yearOptions = years.map(y => `<option value="${y}" ${igState.year === y ? 'selected' : ''}>${y}</option>`).join('');
+      const compOptions = `<option value="0" ${igState.compYear === 0 ? 'selected' : ''}>Sin comp.</option>`
+        + years.map(y => `<option value="${y}" ${igState.compYear === y ? 'selected' : ''}>vs ${y}</option>`).join('');
+
+      const singleBrandOptions = `<option value="">Filtrar 1 cuenta...</option>`
+        + igState.brands.map(b => `<option value="${escapeHtml(b.marca)}" ${igState.singleBrand === b.marca ? 'selected' : ''}>${escapeHtml(b.marca)}${b.badge ? ` (${escapeHtml(b.badge)})` : ''}</option>`).join('');
+
+      const brandChipsHtml = igState.brands.map(b => {
+        const isOn = igState.singleBrand ? (igState.singleBrand === b.marca) : igState.selectedBrands.has(b.marca);
         return `
-          <div class="bar-row">
-            <div class="bar-row-top">
-              <span class="bar-row-label"><span class="brand-dot" style="background:${info.color}"></span>${escapeHtml(brand)}</span>
-              <span class="bar-row-val">${goal > 0 ? `${count} / ${goal} (${pct}%)` : `${count} pieza(s)`}</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
-          </div>
+          <button type="button" class="igm-brand-chip ${isOn ? 'is-on' : ''}" data-action="igm-toggle-brand" data-brand="${escapeHtml(b.marca)}">
+            <span class="brand-dot" style="background:${escapeHtml(b.color_hex || '#13294B')}"></span>
+            <span>${escapeHtml(b.marca)}</span>
+          </button>
         `;
       }).join('');
 
-      const buildGroupBars = (items, colorFn, denom = total) => {
-        const max = Math.max(1, ...items.map(i => i.count));
-        return items.map(it => `
-          <div class="bar-row">
-            <div class="bar-row-top">
-              <span class="bar-row-label">${escapeHtml(it.label)}</span>
-              <span class="bar-row-val">${it.count} (${denom ? Math.round((it.count / denom) * 100) : 0}%)</span>
+      const drawerHtml = igState.drawerOpen ? `
+        <div class="igm-drawer">
+          <div class="igm-drawer-grid">
+            <div>
+              <label class="field-label" for="igmInpCoverTitle">Título de portada (Láminas / PPTX)</label>
+              <input id="igmInpCoverTitle" class="input" type="text" value="${escapeHtml(igState.coverTitle)}" />
             </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((it.count / max) * 100)}%;background:${colorFn(it.label)}"></div></div>
+            <div>
+              <label class="field-label" for="igmInpCoverBadge">Etiqueta principal</label>
+              <input id="igmInpCoverBadge" class="input" type="text" value="${escapeHtml(igState.coverBadge)}" />
+            </div>
+            <div>
+              <label class="field-label" for="igmInpCoverSub">Subtítulo / Fecha de entrega</label>
+              <input id="igmInpCoverSub" class="input" type="text" value="${escapeHtml(igState.coverSub)}" />
+            </div>
           </div>
-        `).join('');
-      };
+          <div class="igm-drawer-grid">
+            <div>
+              <label class="field-label" for="igmSelFooterMode">Nota al pie de láminas</label>
+              <select id="igmSelFooterMode" class="select">
+                <option value="auto" ${igState.footerMode === 'auto' ? 'selected' : ''}>Automática por cuenta</option>
+                <option value="custom" ${igState.footerMode === 'custom' ? 'selected' : ''}>Texto único para todas</option>
+                <option value="none" ${igState.footerMode === 'none' ? 'selected' : ''}>Ocultar notas al pie</option>
+              </select>
+            </div>
+            <div style="grid-column: span 2">
+              <label class="field-label" for="igmInpFooterGlobal">Texto único al pie (opcional · soporta {comp} y {anio})</label>
+              <input id="igmInpFooterGlobal" class="input" type="text" value="${escapeHtml(igState.footerGlobal)}" placeholder="Ej. * Curva {comp} reconstruida con informe de cierre" />
+            </div>
+          </div>
+          ${canManageIg ? `
+            <details>
+              <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-secondary)">📝 Editar hallazgos clave por cuenta (se sincronizan con el equipo)</summary>
+              <div class="igm-insights-grid">
+                ${igState.brands.map((b, idx) => `
+                  <div class="igm-insight-item">
+                    <span class="igm-note-name" style="max-width:none" title="${escapeHtml(b.marca)}"><span class="brand-dot" style="background:${escapeHtml(b.color_hex || '#13294B')}"></span>${escapeHtml(b.marca)}</span>
+                    <textarea class="textarea" style="min-height:54px;font-size:11.5px;padding:6px 8px" data-igm-drawer-insight="${idx}" placeholder="Hallazgos clave de ${escapeHtml(b.marca)}...">${escapeHtml(b.hallazgos || '')}</textarea>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+            <details>
+              <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-secondary)">✏️ Editar nota al pie individual por cuenta</summary>
+              <div class="igm-notes-grid">
+                ${igState.brands.map((b, idx) => `
+                  <div class="igm-note-item">
+                    <span class="igm-note-name" title="${escapeHtml(b.marca)}"><span class="brand-dot" style="background:${escapeHtml(b.color_hex || '#13294B')}"></span>${escapeHtml(b.marca)}</span>
+                    <input class="input" style="padding:5px 8px;font-size:11.5px" type="text" data-igm-brand-note="${idx}" value="${escapeHtml(b.nota_pie || '')}" placeholder="Sin nota..." />
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          ` : ''}
+        </div>
+      ` : '';
 
-      const byStatus = STATUSES.map(s => ({ label: s, count: scope.filter(p => p.estado === s).length }));
-      const byApproval = [
-        { label: '✓ Aprobado por Coordinadora', count: apprCoord, color: '#0d9488' },
-        { label: '★ Aprobado por Gerente',      count: apprGerente, color: '#0f172a' },
-        { label: 'Pendiente / Sin aprobar',     count: Math.max(0, total - apprCoord - apprGerente), color: '#94a3b8' },
-      ];
+      let bodyContentHtml = '';
+      if (!computedList.length) {
+        bodyContentHtml = `
+          <div class="card empty-state">
+            <div class="empty-icon">📸</div>
+            <p class="empty-title">Ninguna cuenta seleccionada</p>
+            <p class="empty-desc">Activa una o más cuentas arriba para consultar sus métricas de Instagram.</p>
+            <button type="button" class="btn btn-sm btn-primary" data-action="igm-scope" data-scope="all">Ver todas las cuentas</button>
+          </div>
+        `;
+      } else if (igState.displayMode === 'slides') {
+        const yearPill = igState.refMode === 'meta'
+          ? `${igState.year} VS. META`
+          : (igState.compYear ? `${igState.year} VS. ${igState.compYear}` : `${igState.year}`);
 
-      const owMap = {};
-      scope.forEach(p => { const k = p.responsable || 'Sin asignar'; owMap[k] = (owMap[k] || 0) + 1; });
-      const byOwner = Object.entries(owMap).map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
+        let slidesHtml = `
+          <div class="igm-slide-wrap">
+            <div class="igm-slide-shell">
+              <div class="igm-slide-num">Lámina 1 · Portada</div>
+              <div class="igm-slide-cover" style="background-image:url('${assets.cover_bg || ''}')">
+                <div class="igm-cover-bar-1"></div>
+                <div class="igm-cover-bar-2"></div>
+                <div class="igm-cover-center">
+                  ${assets.marketing_logo ? `<img class="igm-cover-logo" src="${assets.marketing_logo}" alt="Marketing Grupo RG" />` : ''}
+                  <h2 class="igm-cover-title">${escapeHtml(igState.coverTitle || 'MÉTRICAS INSTAGRAM POR MARCA')}</h2>
+                  <div class="igm-cover-pills">
+                    <span class="igm-cover-pill pink">${escapeHtml(igState.coverBadge || 'INSTAGRAM')}</span>
+                    <span class="igm-cover-pill navy">${escapeHtml(yearPill)}</span>
+                    <span class="igm-cover-pill navy">${escapeHtml(rangePill)}</span>
+                  </div>
+                  <div class="igm-cover-sub">${escapeHtml(igState.coverSub || '')}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        computedList.forEach(({ brand: b, data: d }, idx) => {
+          const brandIdx = igState.brands.findIndex(x => x.marca === b.marca);
+          const showIns = shouldShowIgInsights(b);
+          const insVal = String(b.hallazgos || '');
+          const color = b.color_hex || '#13294B';
+          const logoSrc = assets.brand_logos && assets.brand_logos[b.marca];
+          const hasBadge = Boolean(b.badge && String(b.badge).trim());
+          const logoBlock = logoSrc
+            ? `<img class="igm-sl-logo-img" src="${logoSrc}" alt="${escapeHtml(b.marca)}" />`
+            : `<div class="igm-sl-wordmark" style="color:${escapeHtml(color)}">${escapeHtml(b.marca)}</div>`;
+          const badgeHtml = hasBadge ? `<div class="igm-sl-sub-badge">${escapeHtml(b.badge)}</div>` : '';
+          const kpi3Text = d.growthPct ? d.growthPct.text : 'S/D';
+          const kpi3Cls = d.growthPct ? d.growthPct.cls : 'neu';
+          const legendHtml = `${d.hasRefCurve ? `<span class="igm-legend-item"><span class="igm-legend-line dashed"></span>${escapeHtml(d.refLegend)}</span>` : ''}<span class="igm-legend-item"><span class="igm-legend-line" style="background:${escapeHtml(color)}"></span>${igState.year}</span>`;
+          const metricsRowsHtml = d.metrics.map(m => `
+            <div class="igm-sl-mrow">
+              <div class="igm-sl-minfo">
+                <div class="igm-sl-mname" style="color:${escapeHtml(color)}">${escapeHtml(m.title)}</div>
+                <div class="igm-sl-mval">${igFmtInt(m.totalCur)}</div>
+                <div class="igm-sl-mcomp">${m.compHtml}</div>
+              </div>
+              <div class="igm-sl-mbars">${buildIgMiniBarsSVG(m, color, igState.year, igState.compYear, showIns)}</div>
+            </div>
+          `).join('');
+
+          const slideInsightsHtml = showIns ? `
+            <div class="igm-insights-box">
+              <div class="igm-insights-head">
+                <span class="igm-insights-title" style="color:${escapeHtml(color)}">Hallazgos clave</span>
+                ${canManageIg ? '<span class="igm-insights-hint">✏️ Clic para editar · guardado automático</span>' : ''}
+              </div>
+              ${canManageIg
+                ? `<textarea class="igm-insights-input" data-igm-slide-insight="${brandIdx}" placeholder="Escribe o pega aquí los hallazgos clave de ${escapeHtml(b.marca)} (hasta 3–4 líneas)...">${escapeHtml(insVal)}</textarea>`
+                : ''}
+              <div class="igm-insights-static ${canManageIg ? '' : 'is-always-visible'}" data-igm-static-insight="${brandIdx}">${escapeHtml(insVal || 'Sin hallazgos registrados para este período.')}</div>
+            </div>
+          ` : '';
+
+          slidesHtml += `
+            <div class="igm-slide-wrap">
+              <div class="igm-slide-shell">
+                <div class="igm-slide-num">Lámina ${idx + 2} · ${escapeHtml(b.marca)}</div>
+                <div class="igm-slide-brand ${showIns ? 'has-insights' : ''}" style="--igm-color:${escapeHtml(color)}">
+                  <div class="igm-sl-logo-wrap ${hasBadge ? 'has-badge' : ''}">${logoBlock}${badgeHtml}</div>
+                  <div class="igm-sl-title" style="color:${escapeHtml(color)}">Resumen Instagram · ${escapeHtml(shortPeriod)} ${igState.year}</div>
+                  ${assets.marketing_logo ? `<img class="igm-sl-mkt-logo" src="${assets.marketing_logo}" alt="Marketing" />` : ''}
+                  <div class="igm-sl-kpi-row">
+                    <div class="igm-sl-kpi-card"><div class="igm-sl-kpi-lbl">${escapeHtml(d.baseLabel)}</div><div class="igm-sl-kpi-val">${igFmtInt(d.baseFollowers)}</div></div>
+                    <div class="igm-sl-kpi-card"><div class="igm-sl-kpi-lbl">${escapeHtml(d.endLabel)}</div><div class="igm-sl-kpi-val">${igFmtInt(d.endFollowers)}</div></div>
+                    <div class="igm-sl-kpi-card"><div class="igm-sl-kpi-lbl">${escapeHtml(d.growthLabel)}</div><div class="igm-sl-kpi-val ${kpi3Cls}">${kpi3Text}</div></div>
+                  </div>
+                  <div class="igm-sl-left">
+                    <div class="igm-sl-sec-head"><div class="igm-sl-sec-title">Crecimiento de seguidores</div><div class="igm-legend" style="font-size:15px">${legendHtml}</div></div>
+                    <div class="igm-sl-svg-wrap">${buildIgFollowerSVG(d, color, igState.year, showIns ? 320 : 368)}</div>
+                  </div>
+                  <div class="igm-sl-right">
+                    <div class="igm-sl-sec-head"><div class="igm-sl-sec-title">Métricas de valor ${escapeHtml(shortPeriod)}</div></div>
+                    <div class="igm-sl-metrics">${metricsRowsHtml}</div>
+                    <div class="igm-sl-int-note">Interacciones = me gusta + comentarios + compartidos + guardados</div>
+                  </div>
+                  ${slideInsightsHtml}
+                  <div class="igm-sl-foot-bar" style="background:${escapeHtml(color)}"></div>
+                  <div class="igm-sl-foot-note">${escapeHtml(d.footerNote)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        bodyContentHtml = `<div class="igm-stage" id="igmStage">${slidesHtml}</div>`;
+      } else {
+        // Default: Responsive Cards Mode (ideal para PC y Teléfono)
+        const cardsHtml = computedList.map(({ brand: b, data: d }) => {
+          const brandIdx = igState.brands.findIndex(x => x.marca === b.marca);
+          const showIns = shouldShowIgInsights(b) && (canManageIg || Boolean(String(b.hallazgos || '').trim()));
+          const insVal = String(b.hallazgos || '');
+          const color = b.color_hex || '#13294B';
+          const logoSrc = assets.brand_logos && assets.brand_logos[b.marca];
+          const hasBadge = Boolean(b.badge && String(b.badge).trim());
+          const logoHtml = logoSrc
+            ? `<div class="igm-acc-logo-box"><img src="${logoSrc}" alt="${escapeHtml(b.marca)}" /></div>`
+            : `<strong style="font-size:19px;color:${escapeHtml(color)}">${escapeHtml(b.marca)}</strong>`;
+          const kpi3Text = d.growthPct ? d.growthPct.text : 'S/D';
+          const kpi3Cls = d.growthPct ? d.growthPct.cls : 'neu';
+          const legendHtml = `${d.hasRefCurve ? `<span class="igm-legend-item"><span class="igm-legend-line dashed"></span>${escapeHtml(d.refLegend)}</span>` : ''}<span class="igm-legend-item"><span class="igm-legend-line" style="background:${escapeHtml(color)}"></span>${igState.year}</span>`;
+
+          const valRowsHtml = d.metrics.map(m => `
+            <div class="igm-val-row">
+              <div class="igm-val-info">
+                <div class="igm-val-name" style="color:${escapeHtml(color)}">${escapeHtml(m.title)}</div>
+                <div class="igm-val-num">${igFmtInt(m.totalCur)}</div>
+                <div class="igm-val-comp">${m.compHtml}</div>
+              </div>
+              <div class="igm-val-bars">${buildIgMiniBarsSVG(m, color, igState.year, igState.compYear, false)}</div>
+            </div>
+          `).join('');
+
+          const cardInsightsHtml = showIns ? `
+            <div class="igm-card-insights" style="border-left-color:${escapeHtml(color)}">
+              <div class="igm-insights-head">
+                <span class="igm-insights-title" style="color:${escapeHtml(color)};font-size:12px">Hallazgos clave</span>
+                ${canManageIg ? '<span class="igm-insights-hint">✏️ Guardado automático para el equipo</span>' : ''}
+              </div>
+              ${canManageIg
+                ? `<textarea class="igm-card-insights-ta" data-igm-card-insight="${brandIdx}" rows="2" placeholder="Escribe hallazgos clave de ${escapeHtml(b.marca)}...">${escapeHtml(insVal)}</textarea>`
+                : `<div style="font-size:12.5px;color:#13294B;white-space:pre-wrap;line-height:1.4">${escapeHtml(insVal)}</div>`}
+            </div>
+          ` : '';
+
+          return `
+            <article class="igm-account-card" style="--igm-color:${escapeHtml(color)}">
+              <div class="igm-acc-head">
+                <div class="igm-acc-brand">
+                  ${logoHtml}
+                  ${hasBadge ? `<span class="igm-acc-badge">${escapeHtml(b.badge)}</span>` : ''}
+                </div>
+                <div class="igm-acc-period" style="color:${escapeHtml(color)}">Instagram · ${escapeHtml(shortPeriod)} ${igState.year}</div>
+              </div>
+
+              <div class="igm-acc-kpis">
+                <div class="igm-acc-kpi">
+                  <div class="igm-acc-kpi-lbl">${escapeHtml(d.baseLabel)}</div>
+                  <div class="igm-acc-kpi-val">${igFmtInt(d.baseFollowers)}</div>
+                </div>
+                <div class="igm-acc-kpi">
+                  <div class="igm-acc-kpi-lbl">${escapeHtml(d.endLabel)}</div>
+                  <div class="igm-acc-kpi-val">${igFmtInt(d.endFollowers)}</div>
+                </div>
+                <div class="igm-acc-kpi">
+                  <div class="igm-acc-kpi-lbl">${escapeHtml(d.growthLabel)}</div>
+                  <div class="igm-acc-kpi-val ${kpi3Cls}">${kpi3Text}</div>
+                </div>
+              </div>
+
+              <div class="igm-acc-body">
+                <div class="igm-chart-box">
+                  <div class="igm-sec-head">
+                    <h4 class="igm-sec-title">Crecimiento de seguidores</h4>
+                    <div class="igm-legend">${legendHtml}</div>
+                  </div>
+                  <div class="igm-svg-responsive">${buildIgFollowerSVG(d, color, igState.year, 368)}</div>
+                </div>
+
+                <div class="igm-chart-box">
+                  <div class="igm-sec-head">
+                    <h4 class="igm-sec-title">Métricas de valor (${escapeHtml(shortPeriod)})</h4>
+                  </div>
+                  <div class="igm-val-rows">${valRowsHtml}</div>
+                  <div class="igm-acc-foot" style="margin-top:4px">
+                    <span>Interacciones = me gusta + comentarios + compartidos + guardados</span>
+                    ${d.footerNote ? `<span>${escapeHtml(d.footerNote)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              ${cardInsightsHtml}
+              <div class="igm-acc-bar" style="background:${escapeHtml(color)}"></div>
+            </article>
+          `;
+        }).join('');
+
+        bodyContentHtml = `<div class="igm-cards-stack">${cardsHtml}</div>`;
+      }
 
       container.innerHTML = `
-        <div class="metrics-summary">
-          <div class="kpi-card">
-            <span class="kpi-label">Piezas analizadas</span>
-            <div class="kpi-value">${total}</div>
-            <span class="kpi-sub">${onlyThisWeek ? 'Semana actual' : (selectedMonth ? formatMonthLabel(selectedMonth) : 'Todos los meses')}</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Tasa lista / publicada</span>
-            <div class="kpi-value emerald">${total ? Math.round((ready / total) * 100) : 0}%</div>
-            <span class="kpi-sub">${ready} de ${total} piezas</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Sello Coord. vs Gerente</span>
-            <div class="kpi-value" style="font-size:21px;color:var(--ink)">✓ ${apprCoord} · ★ ${apprGerente}</div>
-            <span class="kpi-sub">${apprCoord} Coordinadora · ${apprGerente} Gerente</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Con enlace Drive/Canva</span>
-            <div class="kpi-value" style="color:var(--blue)">${total ? Math.round((withAsset / total) * 100) : 0}%</div>
-            <span class="kpi-sub">${review} pendiente(s) de revisión</span>
-          </div>
-        </div>
-
-        <div class="metrics-grid">
-          <div class="card metric-panel">
-            <div class="metric-panel-head">
-              <h3>Cumplimiento de metas por marca</h3>
-              <button type="button" class="btn btn-xs btn-success-soft" data-action="whatsapp-exec">💬 Resumen Gerencia WA</button>
-            </div>
-            <div class="bar-list">${brandRows}</div>
-          </div>
-
-          <div class="card metric-panel">
-            <div class="metric-panel-head"><h3>Aprobaciones por sello (Coordinadora vs Gerente)</h3></div>
-            <div class="bar-list">
-              ${byApproval.map(a => `
-                <div class="bar-row">
-                  <div class="bar-row-top">
-                    <span class="bar-row-label">${escapeHtml(a.label)}</span>
-                    <span class="bar-row-val">${a.count} (${total ? Math.round((a.count / total) * 100) : 0}%)</span>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${total ? Math.round((a.count / total) * 100) : 0}%;background:${a.color}"></div></div>
+        <div class="igm-wrap">
+          <div class="card igm-toolbar-card no-print">
+            <div class="igm-row">
+              <div class="igm-group">
+                <div class="igm-mode-switch" role="tablist" aria-label="Formato de vista">
+                  <button type="button" class="igm-mode-btn ${igState.displayMode === 'cards' ? 'active' : ''}" data-action="igm-mode" data-mode="cards">📱 Tarjetas</button>
+                  <button type="button" class="igm-mode-btn ${igState.displayMode === 'slides' ? 'active' : ''}" data-action="igm-mode" data-mode="slides">🖼️ Láminas 16:9</button>
                 </div>
-              `).join('')}
+
+                <button type="button" class="btn btn-sm ${igState.scopeMode === 'all' && !igState.singleBrand ? 'btn-active-chip' : ''}" data-action="igm-scope" data-scope="all">
+                  Todas (${igState.brands.length})
+                </button>
+                ${myIgNames.length ? `
+                  <button type="button" class="btn btn-sm ${igState.scopeMode === 'mine' && !igState.singleBrand ? 'btn-active-chip' : ''}" data-action="igm-scope" data-scope="mine">
+                    👤 Mis cuentas (${myIgNames.length})
+                  </button>
+                ` : ''}
+                <select id="igmSelSingleBrand" class="igm-select" aria-label="Filtrar una cuenta">${singleBrandOptions}</select>
+              </div>
+
+              <div class="igm-group">
+                ${canManageIg ? `<button type="button" class="btn btn-sm btn-blue-soft" data-action="igm-load-excel" title="Subir Excel de estadísticas y sincronizar con todo el equipo">📂 Actualizar Excel (.xlsx)</button>` : ''}
+                <button type="button" class="btn btn-sm" data-action="igm-export-pptx" id="btnIgmExportPPTX">📊 PowerPoint (.pptx)</button>
+                ${igState.displayMode === 'slides' ? `
+                  <button type="button" class="btn btn-sm" data-action="igm-present">🖥️ Presentar</button>
+                  <button type="button" class="btn btn-sm" data-action="igm-export-pdf">🖨️ PDF</button>
+                ` : ''}
+                <button type="button" class="btn btn-sm btn-ghost" data-action="igm-toggle-drawer" title="Personalizar portada, hallazgos y notas al pie">⚙️</button>
+                ${canManageIg && igState.isCustomLoaded ? `<button type="button" class="btn btn-xs btn-ghost" data-action="igm-reset-data" title="Restaurar datos base">↺ Restaurar</button>` : ''}
+              </div>
             </div>
-            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
-              <div class="metric-panel-head" style="margin-bottom:10px"><h3>Carga por responsable</h3></div>
-              <div class="bar-list">${byOwner.length ? buildGroupBars(byOwner, l => l === 'Sin asignar' ? '#d97706' : '#0f172a') : '<span style="font-size:12.5px;color:var(--ink-muted)">Sin datos</span>'}</div>
+
+            <div class="igm-row">
+              <div class="igm-group">
+                <div class="igm-preset-strip">
+                  ${presets.map(p => `<button type="button" class="igm-preset-btn ${igState.preset === p.code ? 'active' : ''}" data-action="igm-preset" data-preset="${p.code}">${p.label}</button>`).join('')}
+                </div>
+                <select id="igmSelYear" class="igm-select" aria-label="Año">${yearOptions}</select>
+                <select id="igmSelCompYear" class="igm-select" aria-label="Año comparación">${compOptions}</select>
+                <select id="igmSelStartMonth" class="igm-select" aria-label="Mes inicio">${monthOptionsStart}</select>
+                <span style="font-size:12px;color:var(--ink-muted)">–</span>
+                <select id="igmSelEndMonth" class="igm-select" aria-label="Mes fin">${monthOptionsEnd}</select>
+                <select id="igmSelRefMode" class="igm-select" aria-label="Curva de referencia">
+                  <option value="prev" ${igState.refMode === 'prev' ? 'selected' : ''}>Curva: Año ant.</option>
+                  <option value="meta" ${igState.refMode === 'meta' ? 'selected' : ''}>Curva: Meta</option>
+                  <option value="none" ${igState.refMode === 'none' ? 'selected' : ''}>Solo año actual</option>
+                </select>
+                <select id="igmSelInsightsMode" class="igm-select" aria-label="Mostrar hallazgos clave">
+                  <option value="always" ${igState.insightsMode === 'always' ? 'selected' : ''}>Hallazgos: Todas</option>
+                  <option value="auto" ${igState.insightsMode === 'auto' ? 'selected' : ''}>Hallazgos: Con texto</option>
+                  <option value="none" ${igState.insightsMode === 'none' ? 'selected' : ''}>Hallazgos: Ocultar</option>
+                </select>
+              </div>
+              <span class="igm-status-tag">${escapeHtml(statusText)}</span>
+            </div>
+
+            <div class="igm-brand-chips">${brandChipsHtml}</div>
+            ${drawerHtml}
+          </div>
+
+          <div class="igm-summary-grid">
+            <div class="card igm-sum-card">
+              <span class="igm-sum-label">Seguidores (${computedList.length} cta${computedList.length === 1 ? '' : 's'})</span>
+              <div class="igm-sum-val">${hasEndFollowers ? igFmtInt(sumEndFollowers) : 'S/D'}</div>
+              <div class="igm-sum-sub">
+                <span>Cierre ${escapeHtml(IG_MONTHS_SHORT[em - 1])} ${igState.year}</span>
+                ${folGrowth ? `<span class="igm-pct-${folGrowth.cls}">${folGrowth.text}</span>` : ''}
+              </div>
+            </div>
+            <div class="card igm-sum-card">
+              <span class="igm-sum-label">Visualizaciones (${escapeHtml(shortPeriod)})</span>
+              <div class="igm-sum-val">${igFmtInt(sumVal.visualizaciones)}</div>
+              <div class="igm-sum-sub">
+                <span>Acumulado período</span>
+                ${visGrowth ? `<span class="igm-pct-${visGrowth.cls}">${visGrowth.text} vs ${igState.compYear}</span>` : ''}
+              </div>
+            </div>
+            <div class="card igm-sum-card">
+              <span class="igm-sum-label">Alcance (${escapeHtml(shortPeriod)})</span>
+              <div class="igm-sum-val">${igFmtInt(sumVal.alcance)}</div>
+              <div class="igm-sum-sub">
+                <span>Cuentas alcanzadas</span>
+                ${alcGrowth ? `<span class="igm-pct-${alcGrowth.cls}">${alcGrowth.text} vs ${igState.compYear}</span>` : ''}
+              </div>
+            </div>
+            <div class="card igm-sum-card">
+              <span class="igm-sum-label">Interacciones (${escapeHtml(shortPeriod)})</span>
+              <div class="igm-sum-val">${igFmtInt(sumVal.interacciones)}</div>
+              <div class="igm-sum-sub">
+                <span>Likes, coment., comp., guard.</span>
+                ${intGrowth ? `<span class="igm-pct-${intGrowth.cls}">${intGrowth.text} vs ${igState.compYear}</span>` : ''}
+              </div>
             </div>
           </div>
 
-          <div class="card metric-panel" style="grid-column:1 / -1">
-            <div class="metric-panel-head"><h3>Distribución por estado</h3></div>
-            <div class="bar-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-              ${buildGroupBars(byStatus, l => STATUS_COLORS[l] || '#475569')}
-            </div>
-          </div>
+          ${bodyContentHtml}
         </div>
       `;
+
+      if (igState.displayMode === 'slides') {
+        if (igState.presMode) updateIgPresSlide();
+        scaleIgSlides();
+      }
+    }
+
+    function scaleIgSlides() {
+      if (currentView !== 'metrics' || igState.displayMode !== 'slides') return;
+      const stage = document.getElementById('igmStage');
+      if (!stage) return;
+      const availW = igState.presMode ? (window.innerWidth - 32) : Math.min(1220, stage.clientWidth || (window.innerWidth - 44));
+      const scale = Math.max(0.22, Math.min(1, availW / 1280));
+      stage.querySelectorAll('.igm-slide-wrap').forEach(wrap => {
+        wrap.style.width = `${Math.round(1280 * scale)}px`;
+        wrap.style.height = `${Math.round(720 * scale)}px`;
+        const shell = wrap.querySelector('.igm-slide-shell');
+        if (shell) shell.style.transform = `scale(${scale})`;
+      });
+    }
+
+    function toggleIgPresMode(forceOff = false) {
+      igState.presMode = forceOff ? false : !igState.presMode;
+      if (igState.presMode && igState.displayMode !== 'slides') {
+        igState.displayMode = 'slides';
+        renderCurrentView();
+      }
+      document.body.classList.toggle('igm-pres-active', igState.presMode);
+      document.getElementById('igmPresNav').classList.toggle('hidden', !igState.presMode);
+      igState.currentSlide = 0;
+      if (igState.presMode) {
+        updateIgPresSlide();
+        scaleIgSlides();
+      } else if (currentView === 'metrics') {
+        scaleIgSlides();
+      }
+    }
+
+    function stepIgSlide(delta) {
+      const wraps = document.querySelectorAll('#igmStage .igm-slide-wrap');
+      if (!wraps.length) return;
+      igState.currentSlide = (igState.currentSlide + delta + wraps.length) % wraps.length;
+      updateIgPresSlide();
+    }
+
+    function updateIgPresSlide() {
+      const wraps = document.querySelectorAll('#igmStage .igm-slide-wrap');
+      if (!wraps.length) return;
+      if (igState.currentSlide >= wraps.length) igState.currentSlide = 0;
+      wraps.forEach((w, i) => w.classList.toggle('active-slide', i === igState.currentSlide));
+      const counter = document.getElementById('igmPresCounter');
+      if (counter) counter.textContent = `${igState.currentSlide + 1} / ${wraps.length}`;
+    }
+
+    function exportIgPDF() {
+      const wasPres = igState.presMode;
+      if (wasPres) document.body.classList.remove('igm-pres-active');
+      document.body.classList.add('printing-ig-slides');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-ig-slides');
+        if (wasPres) document.body.classList.add('igm-pres-active');
+      }, 350);
+    }
+
+    async function exportIgPPTX() {
+      if (typeof PptxGenJS === 'undefined') {
+        return showToast('La librería PowerPoint (pptxgen) aún se está cargando. Intenta en 2 segundos.');
+      }
+      const activeBrands = getActiveIgBrands();
+      if (!activeBrands.length) return showToast('Selecciona al menos una cuenta para exportar el PowerPoint.');
+
+      const btn = document.getElementById('btnIgmExportPPTX');
+      const origTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Generando .pptx...'; }
+      await new Promise(r => setTimeout(r, 40));
+
+      try {
+        const assets = getIgAssets();
+        const sm = igState.startMonth, em = igState.endMonth;
+        const coverTitle = (igState.coverTitle || 'MÉTRICAS INSTAGRAM POR MARCA').toUpperCase();
+        const coverBadge = (igState.coverBadge || 'INSTAGRAM').toUpperCase();
+        const coverSub = igState.coverSub || '';
+        const yearPill = igState.refMode === 'meta'
+          ? `${igState.year} VS. META`
+          : (igState.compYear ? `${igState.year} VS. ${igState.compYear}` : `${igState.year}`);
+        const rangePill = igPeriodCoverBadge(sm, em), shortPeriod = igPeriodShortLabel(sm, em);
+
+        const pptx = new PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE';
+        pptx.author = 'Departamento de Marketing — Grupo RG';
+        pptx.title = `${coverTitle} · ${shortPeriod} ${igState.year}`;
+
+        const s1 = pptx.addSlide();
+        if (assets.cover_bg) s1.addImage({ data: assets.cover_bg, x: 0, y: 0, w: 13.333, h: 7.5 });
+        s1.addShape(pptx.ShapeType.rect, { x: 0.36, y: 0, w: 0.31, h: 7.5, fill: { color: '13294B' } });
+        s1.addShape(pptx.ShapeType.rect, { x: 0.78, y: 0, w: 0.10, h: 7.5, fill: { color: '13294B' } });
+        if (assets.marketing_logo) s1.addImage({ data: assets.marketing_logo, x: 4.24, y: 2.15, w: 5.28, h: 1.05 });
+        s1.addText(coverTitle, { x: 1.25, y: 3.45, w: 11.25, h: 0.68, fontFace: 'Arial', fontSize: 38, bold: true, color: '13294B', align: 'center', valign: 'middle', margin: 0 });
+
+        const pills = [{ text: coverBadge, fill: 'C13584' }, { text: yearPill, fill: '13294B' }, { text: rangePill, fill: '13294B' }];
+        const pillGap = 0.14, pillWidths = pills.map(p => Math.max(1.35, p.text.length * 0.125 + 0.42));
+        let px = 6.88 - (pillWidths.reduce((a, b) => a + b, 0) + pillGap * 2) / 2;
+        pills.forEach((p, i) => {
+          const pw = pillWidths[i];
+          s1.addShape(pptx.ShapeType.roundRect, { x: px, y: 4.38, w: pw, h: 0.40, rectRadius: 0.08, fill: { color: p.fill } });
+          s1.addText(p.text, { x: px, y: 4.39, w: pw, h: 0.39, fontFace: 'Arial', fontSize: 14, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
+          px += pw + pillGap;
+        });
+        if (coverSub) s1.addText(coverSub, { x: 2.38, y: 5.04, w: 9.0, h: 0.32, fontFace: 'Arial', fontSize: 13, color: '55606B', align: 'center', valign: 'middle', margin: 0 });
+
+        for (const b of activeBrands) {
+          const colorHex = igCleanHex(b.color_hex || '#13294B'), colorCss = '#' + colorHex;
+          const d = getIgBrandMetrics(b, igState.year, igState.compYear, sm, em, igState.refMode);
+          const showIns = shouldShowIgInsights(b);
+          const sl = pptx.addSlide();
+          sl.background = { color: 'FBFBF9' };
+
+          const logoSrc = assets.brand_logos && assets.brand_logos[b.marca];
+          const hasBadge = Boolean(b.badge && String(b.badge).trim());
+          if (logoSrc) {
+            const dims = (assets.logo_dims && assets.logo_dims[b.marca]) || [380, 110];
+            const boxX = 0.50, boxY = showIns ? 0.19 : 0.25, boxW = 1.68, boxH = hasBadge ? (showIns ? 0.40 : 0.43) : (showIns ? 0.60 : 0.66), ratio = dims[0] / dims[1];
+            let drawW = boxW, drawH = boxW / ratio;
+            if (drawH > boxH) { drawH = boxH; drawW = boxH * ratio; }
+            sl.addImage({ data: logoSrc, x: boxX + (boxW - drawW) / 2, y: boxY + (boxH - drawH) / 2, w: drawW, h: drawH });
+          } else {
+            sl.addText(b.marca, { x: 0.50, y: showIns ? 0.22 : 0.28, w: 1.75, h: 0.58, fontFace: 'Arial', fontSize: 18, bold: true, color: colorHex, align: 'center', valign: 'middle', margin: 0 });
+          }
+          if (hasBadge) {
+            const by = showIns ? 0.63 : 0.72;
+            sl.addShape(pptx.ShapeType.roundRect, { x: 0.87, y: by, w: 0.94, h: 0.21, rectRadius: 0.05, fill: { color: '006C72' } });
+            sl.addText(String(b.badge).trim(), { x: 0.87, y: by, w: 0.94, h: 0.21, fontFace: 'Arial', fontSize: 11, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
+          }
+          sl.addText(`Resumen Instagram · ${shortPeriod} ${igState.year}`, { x: 2.35, y: showIns ? 0.27 : 0.34, w: 8.63, h: showIns ? 0.48 : 0.52, fontFace: 'Arial', fontSize: showIns ? 26 : 27, bold: true, color: colorHex, align: 'center', valign: 'middle', margin: 0 });
+          if (assets.marketing_logo) sl.addImage({ data: assets.marketing_logo, x: 11.17, y: showIns ? 0.35 : 0.42, w: showIns ? 1.62 : 1.67, h: showIns ? 0.32 : 0.33 });
+
+          const kpiY = showIns ? 0.96 : 1.12, kpiH = showIns ? 0.88 : 1.01;
+          [
+            { x: 0.93, label: d.baseLabel,   value: igFmtInt(d.baseFollowers), valColor: '13294B' },
+            { x: 4.85, label: d.endLabel,    value: igFmtInt(d.endFollowers),  valColor: '13294B' },
+            { x: 8.78, label: d.growthLabel, value: d.growthPct ? d.growthPct.text : 'S/D', valColor: d.growthPct ? igPctHex(d.growthPct.cls) : '55606B' },
+          ].forEach(kc => {
+            sl.addShape(pptx.ShapeType.roundRect, { x: kc.x, y: kpiY, w: 3.63, h: kpiH, rectRadius: 0.09, fill: { color: 'FBFBF9' }, line: { color: colorHex, width: 1.5 } });
+            sl.addText(kc.label, { x: kc.x + 0.10, y: kpiY + (showIns ? 0.07 : 0.10), w: 3.43, h: 0.25, fontFace: 'Arial', fontSize: showIns ? 11.5 : 12, color: '55606B', align: 'center', valign: 'middle', margin: 0 });
+            sl.addText(kc.value, { x: kc.x + 0.10, y: kpiY + (showIns ? 0.34 : 0.40), w: 3.43, h: showIns ? 0.46 : 0.50, fontFace: 'Arial', fontSize: showIns ? 28 : 30, bold: true, color: kc.valColor, align: 'center', valign: 'middle', margin: 0 });
+          });
+
+          const secY = showIns ? 1.98 : 2.34;
+          sl.addText('Crecimiento de seguidores', { x: 0.50, y: secY, w: 3.80, h: 0.30, fontFace: 'Arial', fontSize: showIns ? 16 : 17, bold: true, color: '13294B', align: 'left', valign: 'middle', margin: 0 });
+          if (d.hasRefCurve) {
+            sl.addShape(pptx.ShapeType.rect, { x: 4.92, y: secY + 0.13, w: 0.09, h: 0.04, fill: { color: '9AA3AD' } });
+            sl.addShape(pptx.ShapeType.rect, { x: 5.05, y: secY + 0.13, w: 0.09, h: 0.04, fill: { color: '9AA3AD' } });
+            sl.addText(d.refLegend, { x: 5.20, y: secY + 0.02, w: 0.72, h: 0.25, fontFace: 'Arial', fontSize: 11, color: '55606B', align: 'left', valign: 'middle', margin: 0 });
+          }
+          sl.addShape(pptx.ShapeType.rect, { x: 5.98, y: secY + 0.13, w: 0.22, h: 0.04, fill: { color: colorHex } });
+          sl.addText(String(igState.year), { x: 6.26, y: secY + 0.02, w: 0.56, h: 0.25, fontFace: 'Arial', fontSize: 11, color: '55606B', align: 'left', valign: 'middle', margin: 0 });
+          const chHpx = showIns ? 320 : 368;
+          sl.addImage({ data: renderIgFollowerChartPNG(d, colorCss, chHpx), x: 0.50, y: showIns ? 2.31 : 2.71, w: 6.29, h: showIns ? 3.33 : 3.83 });
+
+          sl.addText(`Métricas de valor ${shortPeriod}`, { x: 7.19, y: secY, w: 5.64, h: 0.30, fontFace: 'Arial', fontSize: showIns ? 16 : 17, bold: true, color: '13294B', align: 'left', valign: 'middle', margin: 0 });
+          const rowStartsY = showIns ? [2.33, 3.35, 4.37] : [2.76, 4.00, 5.24];
+          const dividerYs  = showIns ? [3.27, 4.29, 5.31] : [3.89, 5.13, 6.37];
+
+          d.metrics.forEach((m, mi) => {
+            const ry = rowStartsY[mi];
+            sl.addText(m.title, { x: 7.19, y: ry, w: 3.55, h: showIns ? 0.26 : 0.34, fontFace: 'Arial', fontSize: showIns ? 15 : 16, bold: true, color: colorHex, align: 'left', valign: 'middle', margin: 0 });
+            sl.addText(igFmtInt(m.totalCur), { x: 7.19, y: ry + (showIns ? 0.26 : 0.33), w: 3.55, h: showIns ? 0.36 : 0.43, fontFace: 'Arial', fontSize: showIns ? 23 : 26, bold: true, color: '13294B', align: 'left', valign: 'middle', margin: 0 });
+            if (m.compRuns && m.compRuns.length) sl.addText(m.compRuns, { x: 7.19, y: ry + (showIns ? 0.63 : 0.77), w: 3.85, h: 0.24, fontFace: 'Arial', fontSize: showIns ? 10.5 : 11, align: 'left', valign: 'middle', margin: 0 });
+
+            const buckets = m.buckets, paired = m.hasAnyPrev, compact = paired && buckets.length >= 4;
+            const barW = paired ? (compact ? 0.145 : 0.175) : 0.20, innerGap = compact ? 0.025 : 0.03;
+            const groupW = paired ? (barW * 2 + innerGap) : barW, groupGap = paired ? (compact ? 0.125 : 0.175) : 0.19;
+            const rightEdge = 12.83, baseY = ry + (showIns ? 0.57 : 0.70), maxBarH = showIns ? 0.48 : 0.62;
+            const allVals = [];
+            buckets.forEach(bk => { if (bk.cur !== null) allVals.push(bk.cur); if (paired && bk.prev !== null) allVals.push(bk.prev); });
+            const maxVal = allVals.length ? Math.max(...allVals) : 1;
+
+            buckets.forEach((bk, bi) => {
+              const gx = rightEdge - (buckets.length - bi) * groupW - (buckets.length - 1 - bi) * groupGap;
+              if (paired) {
+                if (bk.prev !== null && bk.prev > 0) {
+                  const bh = Math.max(0.03, (bk.prev / maxVal) * maxBarH);
+                  sl.addShape(pptx.ShapeType.roundRect, { x: gx, y: baseY - bh, w: barW, h: bh, rectRadius: 0.02, fill: { color: 'B9C0C8' } });
+                } else sl.addShape(pptx.ShapeType.rect, { x: gx, y: baseY - 0.025, w: barW, h: 0.025, fill: { color: 'E3E1DC' } });
+                const cx = gx + barW + innerGap;
+                if (bk.cur !== null && bk.cur > 0) {
+                  const bh = Math.max(0.03, (bk.cur / maxVal) * maxBarH);
+                  sl.addShape(pptx.ShapeType.roundRect, { x: cx, y: baseY - bh, w: barW, h: bh, rectRadius: 0.02, fill: { color: colorHex } });
+                } else sl.addShape(pptx.ShapeType.rect, { x: cx, y: baseY - 0.025, w: barW, h: 0.025, fill: { color: 'E3E1DC' } });
+              } else {
+                if (bk.cur !== null && bk.cur > 0) {
+                  const bh = Math.max(0.03, (bk.cur / maxVal) * maxBarH);
+                  sl.addShape(pptx.ShapeType.roundRect, { x: gx, y: baseY - bh, w: barW, h: bh, rectRadius: 0.02, fill: { color: colorHex } });
+                } else sl.addShape(pptx.ShapeType.rect, { x: gx, y: baseY - 0.025, w: barW, h: 0.025, fill: { color: 'E3E1DC' } });
+              }
+              const lblW = Math.max(0.38, groupW + 0.08);
+              sl.addText(bk.label, { x: gx + groupW / 2 - lblW / 2, y: baseY + 0.03, w: lblW, h: 0.22, fontFace: 'Arial', fontSize: compact ? 10 : 10.5, color: '55606B', align: 'center', valign: 'middle', margin: 0 });
+            });
+            sl.addShape(pptx.ShapeType.rect, { x: 7.19, y: dividerYs[mi], w: 5.64, h: 0.015, fill: { color: 'E3E1DC' } });
+          });
+
+          sl.addText('Interacciones = me gusta + comentarios + compartidos + guardados', { x: 7.19, y: showIns ? 5.38 : 6.46, w: 5.64, h: 0.24, fontFace: 'Arial', fontSize: showIns ? 10.5 : 11, color: '55606B', align: 'left', valign: 'middle', margin: 0 });
+
+          if (showIns) {
+            const insText = String(b.hallazgos || '').trim();
+            sl.addShape(pptx.ShapeType.roundRect, { x: 0.50, y: 5.79, w: 12.33, h: 1.24, rectRadius: 0.08, fill: { color: 'F4F6F9' }, line: { color: 'DCE2EA', width: 1 } });
+            sl.addShape(pptx.ShapeType.rect, { x: 0.50, y: 5.79, w: 0.08, h: 1.24, fill: { color: colorHex } });
+            sl.addText('HALLAZGOS CLAVE', { x: 0.72, y: 5.86, w: 11.95, h: 0.24, fontFace: 'Arial', fontSize: 12, bold: true, color: colorHex, align: 'left', valign: 'middle', margin: 0 });
+            sl.addText(insText || ' ', { x: 0.72, y: 6.12, w: 11.95, h: 0.85, fontFace: 'Arial', fontSize: 10.5, color: '13294B', align: 'left', valign: 'top', wrap: true, lineSpacingMultiple: 1.18, margin: 0 });
+          }
+
+          sl.addShape(pptx.ShapeType.rect, { x: 0, y: 7.40, w: 5.28, h: 0.10, fill: { color: colorHex } });
+          if (d.footerNote) sl.addText(d.footerNote, { x: 5.34, y: showIns ? 7.11 : 7.08, w: 7.50, h: 0.24, fontFace: 'Arial', fontSize: showIns ? 10.5 : 10.5, color: '55606B', align: 'right', valign: 'middle', margin: 0 });
+        }
+
+        const compPart = igState.refMode === 'meta' ? 'vs_Meta' : (igState.compYear ? `vs_${igState.compYear}` : 'Resumen');
+        const fileName = `Instagram_${igState.year}_${compPart}_${shortPeriod.replace(/–/g, '-')}.pptx`;
+        await pptx.writeFile({ fileName });
+        showToast(`✓ PowerPoint descargado: ${fileName} (${activeBrands.length + 1} láminas).`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar el PowerPoint (.pptx).');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origTxt || '📊 PowerPoint (.pptx)'; }
+      }
+    }
+
+    function igToNumOrNull(v) {
+      if (v === null || v === undefined || v === '') return null;
+      if (typeof v === 'number') return Number.isNaN(v) ? null : v;
+      const s = String(v).trim();
+      if (!s || s === '-' || s === '-%' || s.toUpperCase() === 'S/D' || s.toUpperCase() === 'N/A') return null;
+      const n = Number(s.replace(/\./g, '').replace(/,/g, '.'));
+      return Number.isNaN(n) ? null : n;
+    }
+
+    function resolveIgBrandName(rawName, customAliasMap) {
+      const clean = String(rawName || '').trim();
+      if (!clean) return '';
+      const nk = igNormKey(clean);
+      if (customAliasMap && customAliasMap[nk]) return customAliasMap[nk];
+      if (IG_BRAND_ALIASES[nk]) return IG_BRAND_ALIASES[nk];
+      const existing = igState.brands.find(b => igNormKey(b.marca) === nk);
+      return existing ? existing.marca : clean;
+    }
+
+    function parseIgOfficeMatrixWorkbook(wb, fileName) {
+      const sheets = wb.SheetNames;
+      const findSheet = (kw) => sheets.find(n => igNormKey(n).includes(kw));
+      const sSeg = findSheet('seguidor');
+      const sInt = findSheet('interaccion');
+      const sEst = findSheet('estadistica');
+      const sCfg = findSheet('config');
+      if (!sSeg && !sInt && !sEst) return null;
+
+      const customAliasMap = {};
+      let parsedBrands = null;
+      if (sCfg) {
+        const rawCfg = XLSX.utils.sheet_to_json(wb.Sheets[sCfg], { defval: '' });
+        const list = rawCfg.map((r, i) => {
+          const m = {}; Object.keys(r).forEach(k => { m[igNormKey(k)] = r[k]; });
+          const marca = String(m.marca || '').trim();
+          if (!marca) return null;
+          const excelAlias = String(m.nombreenexcel || '').trim();
+          if (excelAlias) customAliasMap[igNormKey(excelAlias)] = marca;
+          customAliasMap[igNormKey(marca)] = marca;
+          let hex = String(m.colorhex || m.color || '#13294B').trim();
+          if (hex && !hex.startsWith('#')) hex = '#' + hex;
+          return {
+            orden: igToNumOrNull(m.orden) || (i + 1),
+            marca,
+            badge: String(m.subtitulobadge || m.badge || '').trim(),
+            color_hex: hex || '#13294B',
+            cierre_prev: igToNumOrNull(m.seguidorescierreprev),
+            anio_prev: igToNumOrNull(m.aniocierreprev),
+            nota_pie: String(m.notapie || '').trim(),
+            activa: String(m.activa || 'Sí').trim(),
+          };
+        }).filter(Boolean);
+        if (list.length) parsedBrands = list;
+      }
+
+      let detectedYear = null;
+      for (const sname of [sSeg, sEst, sInt].filter(Boolean)) {
+        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sname], { header: 1, defval: '' });
+        for (let r = 0; r < Math.min(3, aoa.length); r++) {
+          for (let c = 0; c < Math.min(8, (aoa[r] || []).length); c++) {
+            const cellVal = aoa[r][c];
+            if (typeof cellVal === 'number' && cellVal >= 2020 && cellVal <= 2039) { detectedYear = Math.round(cellVal); break; }
+            const m = String(cellVal || '').match(/\b(20[2-3]\d)\b/);
+            if (m) { detectedYear = Number(m[1]); break; }
+          }
+          if (detectedYear) break;
+        }
+        if (detectedYear) break;
+      }
+      if (!detectedYear) {
+        const fm = String(fileName || '').match(/(?:^|[^\d])(20[2-3]\d)(?:[^\d]|$)/);
+        if (fm) detectedYear = Number(fm[1]);
+      }
+      if (!detectedYear) detectedYear = igState.year || new Date().getFullYear();
+
+      const monthNamesNorm = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+      function extractBlocks(sheetName, blockDefs) {
+        if (!sheetName) return {};
+        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+        const out = {};
+        let activeBlock = null, monthColMap = null;
+
+        for (let r = 0; r < aoa.length; r++) {
+          const row = aoa[r] || [];
+          const rowText = row.map(x => igNormKey(x)).filter(Boolean).join(' ');
+          let matchedDef = null;
+          for (const bd of blockDefs) { if (bd.match(rowText)) { matchedDef = bd.key; break; } }
+          if (matchedDef) {
+            activeBlock = matchedDef;
+            monthColMap = null;
+            if (!out[activeBlock]) out[activeBlock] = {};
+            continue;
+          }
+          if (!activeBlock) continue;
+
+          const colNorms = row.map(x => igNormKey(x));
+          const eneCol = colNorms.findIndex(v => v === 'enero' || v === 'ene');
+          const febCol = colNorms.findIndex(v => v === 'febrero' || v === 'feb');
+          if (eneCol >= 0 && febCol > eneCol) {
+            monthColMap = { dicPrev: null };
+            for (let c = 0; c < colNorms.length; c++) {
+              const v = colNorms[c];
+              if (c < eneCol && (v.startsWith('dic') || v.includes('diciembre'))) monthColMap.dicPrev = c;
+              else if (c >= eneCol) {
+                const mi = monthNamesNorm.findIndex(mn => v === mn || v === mn.slice(0, 3));
+                if (mi >= 0 && monthColMap[mi + 1] === undefined) monthColMap[mi + 1] = c;
+              }
+            }
+            continue;
+          }
+          if (!monthColMap) continue;
+
+          const rawBrand = String(row[0] || '').trim();
+          if (!rawBrand) continue;
+          const nb = igNormKey(rawBrand);
+          if (nb === 'marca' || nb === 'total' || nb.startsWith('totalportafolio')) continue;
+
+          const canonBrand = resolveIgBrandName(rawBrand, customAliasMap);
+          const entry = { dicPrev: monthColMap.dicPrev !== null ? igToNumOrNull(row[monthColMap.dicPrev]) : null, months: {} };
+          for (let m = 1; m <= 12; m++) {
+            const ci = monthColMap[m];
+            entry.months[m] = (ci !== undefined) ? igToNumOrNull(row[ci]) : null;
+          }
+          out[activeBlock][canonBrand] = entry;
+        }
+        return out;
+      }
+
+      const segBlocks = extractBlocks(sSeg, [
+        { key: 'seg_cuenta',   match: t => t.includes('seguidoresdelacuenta') },
+        { key: 'seg_totales',  match: t => t.includes('seguidorestotales') },
+        { key: 'seg_ganados',  match: t => t.includes('seguidoresganados') },
+        { key: 'seg_perdidos', match: t => t.includes('seguidoresperdidos') },
+        { key: 'seg_meta',     match: t => t.includes('metadeseguidores') || t.includes('metaseguidores') },
+      ]);
+      const intBlocks = extractBlocks(sInt, [
+        { key: 'me_gusta',    match: t => t.includes('megusta') },
+        { key: 'comentarios', match: t => t.includes('comentarios') },
+        { key: 'compartidos', match: t => t.includes('compartidos') },
+        { key: 'reposteo',    match: t => t.includes('reposteo') },
+        { key: 'guardados',   match: t => t.includes('guardados') },
+      ]);
+      const estBlocks = extractBlocks(sEst, [
+        { key: 'vis',     match: t => t.includes('visualizaciones') },
+        { key: 'alc',     match: t => t.includes('alcance') },
+        { key: 'visitas', match: t => t.includes('visitasalperfil') },
+      ]);
+
+      const brandSet = new Set();
+      [segBlocks.seg_cuenta, segBlocks.seg_totales, estBlocks.vis, estBlocks.alc, intBlocks.me_gusta].forEach(blk => {
+        if (blk) Object.keys(blk).forEach(b => brandSet.add(b));
+      });
+
+      const newYearRows = [];
+      const getVal = (blk, b, m) => (blk && blk[b] && blk[b].months[m] !== undefined) ? blk[b].months[m] : null;
+      brandSet.forEach(b => {
+        for (let m = 1; m <= 12; m++) {
+          let seg = getVal(segBlocks.seg_cuenta, b, m);
+          const net = getVal(segBlocks.seg_totales, b, m);
+          const meta = getVal(segBlocks.seg_meta, b, m);
+          const vis = getVal(estBlocks.vis, b, m);
+          const alc = getVal(estBlocks.alc, b, m);
+          const mg  = getVal(intBlocks.me_gusta, b, m);
+          const com = getVal(intBlocks.comentarios, b, m);
+          const cmp = getVal(intBlocks.compartidos, b, m);
+          const gua = getVal(intBlocks.guardados, b, m);
+
+          const hasActivity = [net, vis, alc, mg, com, cmp, gua].some(x => x !== null);
+          if (!hasActivity && m > 1 && meta === null) continue;
+          if (seg === 0 && !hasActivity) seg = null;
+          if (seg === null && meta === null && !hasActivity) continue;
+
+          const parts = [mg, com, cmp, gua].filter(x => x !== null);
+          const inter = parts.length ? parts.reduce((a, c) => a + c, 0) : null;
+          newYearRows.push({
+            marca: b, anio: detectedYear, mes_num: m,
+            seguidores: seg, meta_seguidores: meta,
+            visualizaciones: vis, alcance: alc,
+            me_gusta: mg, comentarios: com, compartidos: cmp, guardados: gua,
+            interacciones: inter,
+          });
+        }
+      });
+
+      if (!newYearRows.length) return null;
+      return { year: detectedYear, rows: newYearRows, brands: parsedBrands };
+    }
+
+    function handleIgExcelFile(file) {
+      if (!file) return;
+      if (!canEditSettings()) return showToast('Solo Coordinación o Gerencia puede actualizar el Excel oficial de métricas.');
+      if (typeof XLSX === 'undefined') return showToast('La librería Excel aún se está cargando. Intenta en 2 segundos.');
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const matrixRes = parseIgOfficeMatrixWorkbook(wb, file.name);
+          if (matrixRes) {
+            if (matrixRes.brands && matrixRes.brands.length) {
+              matrixRes.brands.forEach(nb => {
+                const idx = igState.brands.findIndex(b => b.marca === nb.marca);
+                if (idx >= 0) {
+                  const merged = {
+                    ...igState.brands[idx],
+                    ...nb,
+                    hallazgos: (nb.hallazgos !== undefined && nb.hallazgos !== '') ? nb.hallazgos : (igState.brands[idx].hallazgos || ''),
+                  };
+                  if (nb.cierre_prev === null && igState.brands[idx].cierre_prev !== null && matrixRes.year === 2026) {
+                    merged.cierre_prev = igState.brands[idx].cierre_prev;
+                    merged.anio_prev = igState.brands[idx].anio_prev;
+                  }
+                  igState.brands[idx] = merged;
+                } else {
+                  igState.brands.push({ hallazgos: '', ...nb });
+                }
+              });
+            } else {
+              Array.from(new Set(matrixRes.rows.map(r => r.marca))).forEach(bn => {
+                if (!igState.brands.some(b => b.marca === bn)) {
+                  igState.brands.push({ orden: igState.brands.length + 1, marca: bn, badge: '', color_hex: '#13294B', cierre_prev: null, anio_prev: null, nota_pie: '', hallazgos: '', activa: 'Sí' });
+                }
+              });
+            }
+
+            const otherYearsRows = igState.rows.filter(r => Number(r.anio) !== matrixRes.year);
+            igState.rows = [...otherYearsRows, ...matrixRes.rows];
+            igState.selectedBrands = new Set(igState.brands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no').map(b => b.marca));
+            igState.scopeMode = 'all';
+            igState.singleBrand = '';
+            igState.year = matrixRes.year;
+            if (igState.rows.some(r => Number(r.anio) === matrixRes.year - 1)) igState.compYear = matrixRes.year - 1;
+            igState.startMonth = 1;
+            igState.endMonth = Math.max(...matrixRes.rows.map(r => r.mes_num));
+            igState.preset = 'YTD';
+
+            const ok = await persistIgDataset(file.name);
+            renderCurrentView();
+            if (ok) showToast(`✓ Año ${matrixRes.year} actualizado (${file.name}) y sincronizado con todo el equipo.`);
+            return;
+          }
+
+          // Fallback: formato vertical Datos_Mensuales
+          const sheetNames = wb.SheetNames;
+          const cfgName = sheetNames.find(n => igNormKey(n).includes('config') || igNormKey(n).includes('marca'));
+          const datName = sheetNames.find(n => igNormKey(n).includes('datos') || igNormKey(n).includes('mensual')) || sheetNames[0];
+          const seed = getIgSeedData();
+
+          let parsedBrands = [];
+          if (cfgName) {
+            parsedBrands = XLSX.utils.sheet_to_json(wb.Sheets[cfgName], { defval: '' }).map((r, i) => {
+              const m = {}; Object.keys(r).forEach(k => { m[igNormKey(k)] = r[k]; });
+              const marca = String(m.marca || '').trim(); if (!marca) return null;
+              let hex = String(m.colorhex || m.color || '#13294B').trim(); if (hex && !hex.startsWith('#')) hex = '#' + hex;
+              const prevB = igState.brands.find(x => x.marca === marca);
+              const rawHallazgos = String(m.hallazgos || m.hallazgosclave || m.insights || m.conclusiones || '').trim();
+              return { orden: igToNumOrNull(m.orden) || (i + 1), marca, badge: String(m.subtitulobadge || m.badge || '').trim(), color_hex: hex || '#13294B', cierre_prev: igToNumOrNull(m.seguidorescierreprev), anio_prev: igToNumOrNull(m.aniocierreprev), nota_pie: String(m.notapie || '').trim(), hallazgos: rawHallazgos || (prevB ? (prevB.hallazgos || '') : ''), activa: String(m.activa || 'Sí').trim() };
+            }).filter(Boolean);
+          }
+
+          const parsedRows = XLSX.utils.sheet_to_json(wb.Sheets[datName], { defval: '' }).map(r => {
+            const m = {}; Object.keys(r).forEach(k => { m[igNormKey(k)] = r[k]; });
+            const rawM = String(m.marca || '').trim(), anio = igToNumOrNull(m.anio || m.ano), mes_num = igToNumOrNull(m.mesnum || m.mes);
+            if (!rawM || !anio || !mes_num) return null;
+            const seg = igToNumOrNull(m.seguidores), meta = igToNumOrNull(m.metaseguidores || m.meta), vis = igToNumOrNull(m.visualizaciones), alc = igToNumOrNull(m.alcance);
+            const mg = igToNumOrNull(m.megusta), com = igToNumOrNull(m.comentarios), comp = igToNumOrNull(m.compartidos), gua = igToNumOrNull(m.guardados), inter = igToNumOrNull(m.interacciones || m.interaccionestotal);
+            if ([seg, meta, vis, alc, mg, com, comp, gua, inter].every(x => x === null)) return null;
+            return { marca: resolveIgBrandName(rawM), anio, mes_num, seguidores: seg, meta_seguidores: meta, visualizaciones: vis, alcance: alc, me_gusta: mg, comentarios: com, compartidos: comp, guardados: gua, interacciones: inter };
+          }).filter(Boolean);
+
+          if (!parsedRows.length) {
+            return showToast('No se reconocieron hojas de métricas IG (usa formato SEGUIDORES / INTERACCIONES / ESTADISTICAS).');
+          }
+          if (!parsedBrands.length) {
+            parsedBrands = Array.from(new Set(parsedRows.map(r => r.marca))).map((marca, i) => {
+              const prevB = igState.brands.find(x => x.marca === marca);
+              const def = seed.brands.find(b => b.marca === marca);
+              return def
+                ? { ...def, hallazgos: prevB ? (prevB.hallazgos || '') : (def.hallazgos || ''), orden: i + 1 }
+                : { orden: i + 1, marca, badge: '', color_hex: '#13294B', cierre_prev: null, anio_prev: null, nota_pie: '', hallazgos: prevB ? (prevB.hallazgos || '') : '', activa: 'Sí' };
+            });
+          }
+
+          igState.brands = parsedBrands;
+          igState.rows = parsedRows;
+          igState.selectedBrands = new Set(parsedBrands.filter(b => String(b.activa || 'Sí').toLowerCase() !== 'no').map(b => b.marca));
+          igState.scopeMode = 'all';
+          igState.singleBrand = '';
+          syncIgYearRangeFromRows();
+
+          const ok = await persistIgDataset(file.name);
+          renderCurrentView();
+          if (ok) showToast(`✓ Métricas IG cargadas (${file.name}) y sincronizadas con el equipo.`);
+        } catch (err) {
+          console.error(err);
+          showToast('Error al procesar el archivo Excel de métricas.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function applyIgPreset(code) {
+      let sm = 1, em = 12;
+      if (code === 'YTD') {
+        const ms = igState.rows.filter(r => Number(r.anio) === igState.year).map(r => Number(r.mes_num));
+        sm = 1;
+        em = ms.length ? Math.max(...ms) : 12;
+      } else {
+        const map = { T1: [1, 3], T2: [4, 6], T3: [7, 9], T4: [10, 12], S1: [1, 6], S2: [7, 12], ANUAL: [1, 12] };
+        if (map[code]) [sm, em] = map[code];
+      }
+      igState.preset = code;
+      igState.startMonth = sm;
+      igState.endMonth = em;
+      renderCurrentView();
+    }
+
+    function showIgTooltip(ev, targetEl) {
+      const tip = document.getElementById('igmTooltip');
+      if (!tip || !targetEl) return;
+      const title = targetEl.dataset.igTipTitle || '';
+      const val = targetEl.dataset.igTipVal || '';
+      if (!title && !val) return;
+      tip.innerHTML = `<strong>${escapeHtml(title)}</strong><br>${escapeHtml(val)}`;
+      tip.classList.remove('hidden');
+      const cx = (ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX) || 120;
+      const cy = (ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY) || 120;
+      tip.style.left = `${Math.min(window.innerWidth - 170, Math.max(10, cx + 12))}px`;
+      tip.style.top = `${Math.max(10, cy - 44)}px`;
+    }
+
+    function hideIgTooltip() {
+      const tip = document.getElementById('igmTooltip');
+      if (tip) tip.classList.add('hidden');
     }
 
     // =========================================================================
